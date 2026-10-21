@@ -1,8 +1,17 @@
 #!/bin/bash
 # Switch from DEV to PROD environment
 # Stops all DEV services and starts PROD services
+#
+# PROD layout (since 2026-10-21, nothing runs as root):
+#   receiver      -> openclaw PM2 `whatsapp-receiver` (port 3000)
+#   backend API   -> nginx 127.0.0.1:8000 -> php8.4-fpm pool `whatsapp` (www-data)
+#   queue workers -> supervisor `whatsapp-queue-worker:*` (www-data)
+#   websockets    -> systemd `reverb` (www-data)
+# Dev and prod share one linked WhatsApp device: never run both receivers at once.
 
 set -e
+
+PROD=/var/www/html/whatsapp-bot
 
 echo "=== Switching to PROD environment ==="
 
@@ -18,28 +27,41 @@ done
 # Kill any remaining dev frontend process
 pkill -f "vite.*5173" 2>/dev/null || true
 
+# The dev receiver must be gone before the prod one connects (440 conflict otherwise)
+sleep 2
+if pgrep -f "^node .*whatsapp_dev/receiver" >/dev/null; then
+    echo "ERROR: dev receiver still running - not starting PROD receiver"
+    exit 1
+fi
+
 echo "DEV services stopped."
 
 # Start PROD services
 echo "Starting PROD services..."
 
-# Stop all root PM2 processes first to avoid duplicates
-sudo pm2 delete all 2>/dev/null || true
+sudo systemctl start php8.4-fpm reverb
+sudo supervisorctl start 'whatsapp-queue-worker:*' >/dev/null
 
-# Start systemd reverb service
-sudo systemctl start reverb
+if [ ! -L /etc/nginx/sites-enabled/whatsapp-backend-local ]; then
+    sudo ln -s /etc/nginx/sites-available/whatsapp-backend-local /etc/nginx/sites-enabled/
+    sudo nginx -t && sudo systemctl reload nginx
+fi
 
-# Start PM2 processes as root
-sudo pm2 start /var/www/html/whatsapp-bot/receiver/index.js --name node-server --cwd /var/www/html/whatsapp-bot/receiver
-sudo pm2 start "php /var/www/html/whatsapp-bot/backend/artisan queue:work --queue=high,default,low --sleep=3 --tries=3 --max-time=3600 --timeout=120" --name laravel-queue
-sudo pm2 start "php artisan serve --host=127.0.0.1 --port=8000" --name laravel-api --cwd /var/www/html/whatsapp-bot/backend
+# Receiver: restart the existing PM2 entry, or create it
+if pm2 describe whatsapp-receiver >/dev/null 2>&1; then
+    pm2 restart whatsapp-receiver >/dev/null
+else
+    pm2 start "$PROD/receiver/index.js" --name whatsapp-receiver --cwd "$PROD/receiver" >/dev/null
+fi
+pm2 save >/dev/null
 
-# Save PM2 state for root
-sudo pm2 save
+sleep 5
 
 echo ""
 echo "=== PROD environment is now running ==="
-sudo pm2 list
+pm2 list
+sudo supervisorctl status 'whatsapp-queue-worker:*'
 echo ""
-echo "Reverb status:"
-sudo systemctl status reverb --no-pager | head -5
+echo "reverb:      $(systemctl is-active reverb)"
+echo "backend /up: $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/up) (want 200)"
+echo "receiver:    $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/status) (want 200)"
