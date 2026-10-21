@@ -208,10 +208,11 @@ Route::get('/test-gd', function () {
 });
 }
 
-// Webhook endpoint (temporarily without middleware for testing)
-// TODO: Re-enable middleware after testing
-Route::post('/whatsapp/webhook', [WhatsAppWebhookController::class, 'handle'])->name('whatsapp.webhook');
-Route::post('/whatsapp-webhook', [WhatsAppWebhookController::class, 'handle']);
+// Webhook endpoint (verify the secret before WhatsAppMessageRequest validation runs)
+Route::middleware(['verify.webhook'])->group(function () {
+    Route::post('/whatsapp/webhook', [WhatsAppWebhookController::class, 'handle'])->name('whatsapp.webhook');
+    Route::post('/whatsapp-webhook', [WhatsAppWebhookController::class, 'handle']);
+});
 
 // Internal endpoint for receiver to fetch messages (uses webhook secret auth)
 Route::middleware(['verify.webhook'])->group(function () {
