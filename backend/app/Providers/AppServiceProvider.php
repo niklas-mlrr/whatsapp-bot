@@ -6,6 +6,9 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Log;
 use Monolog\Logger;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -43,5 +46,12 @@ class AppServiceProvider extends ServiceProvider
         if (function_exists('gc_threshold')) {
             gc_threshold(1000);
         }
+
+        // Webhook rate limit: the local receiver catches up in bursts after downtime
+        RateLimiter::for('webhook', function (Request $request) {
+            return in_array($request->ip(), ['127.0.0.1', '::1'], true)
+                ? Limit::perMinute(1200)->by('webhook:local')
+                : Limit::perMinute(120)->by('webhook:' . $request->ip());
+        });
     }
 }

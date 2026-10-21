@@ -225,7 +225,7 @@ Route::get('/check-auth', function () {
 });
 
 // Webhook routes (called by receiver, verified by webhook secret)
-Route::middleware(['verify.webhook', 'throttle:120,1'])->group(function () {
+Route::middleware(['verify.webhook', 'throttle:webhook'])->group(function () {
     // Update message status by WhatsApp message ID (called by receiver)
     Route::post('/messages/update-status', [MessageStatusController::class, 'updateStatusByWhatsAppId']);
     
