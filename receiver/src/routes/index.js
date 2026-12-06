@@ -19,13 +19,13 @@ import { createPollRoutes } from './polls.js';
 export function mountRoutes(app, stores) {
     const { pollMessagesStore, pollUpdatesStore } = stores;
 
-    // Status and health check routes (no auth required)
+    // Status routes: GET /status is public, POST /whatsapp/retry requires the API key
     createStatusRoutes(app, pollMessagesStore, pollUpdatesStore);
 
     // Message routes (auth required, handled in route handler)
     createMessageRoutes(app, pollMessagesStore);
 
-    // Reaction routes (no auth required)
+    // Reaction routes (auth required)
     createReactionRoutes(app);
 
     // Edit and delete routes (auth required)

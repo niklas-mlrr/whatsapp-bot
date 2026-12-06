@@ -4,6 +4,7 @@
 
 import * as whatsappClient from '../whatsappClient.js';
 import { getSocketInstance, isSocketConnected, setSocketInstance, isAwaitingSync } from '../middleware/socketReady.js';
+import { verifyApiKey } from '../middleware/auth.js';
 
 /**
  * @param {import('express').Application} app - Express app instance
@@ -40,7 +41,7 @@ export function createStatusRoutes(app, pollMessagesStore, pollUpdatesStore) {
 
     // Manual recovery endpoint: clears connection lock and performs a single reconnect attempt.
     // This does NOT re-enable auto-reconnect loops.
-    app.post('/whatsapp/retry', async (req, res) => {
+    app.post('/whatsapp/retry', verifyApiKey, async (req, res) => {
         try {
             whatsappClient.clearConnectionLock?.();
             const newSock = await whatsappClient.connectToWhatsApp();
