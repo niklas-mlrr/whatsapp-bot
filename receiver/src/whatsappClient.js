@@ -1,4 +1,5 @@
-import makeWASocket, { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion, Browsers, jidDecode, jidNormalizedUser, makeCacheableSignalKeyStore } from '@whiskeysockets/baileys';
+import makeWASocket, { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion, fetchLatestWaWebVersion, Browsers, jidDecode, jidNormalizedUser, makeCacheableSignalKeyStore } from '@whiskeysockets/baileys';
+import { resolveWaVersion } from './utils/waVersion.js';
 import { Boom } from '@hapi/boom';
 import fs from 'fs';
 import os from 'os';
@@ -705,9 +706,9 @@ async function connectToWhatsApp() {
         const { state, saveCreds } = await useMultiFileAuthState(config.whatsapp.authDir);
         logger.debug(`Using auth directory: ${config.whatsapp.authDir}`);
 
-        // Get the latest Baileys version
-        const { version, isLatest } = await fetchLatestBaileysVersion();
-        logger.info(`Using Baileys version ${version}, isLatest: ${isLatest}`);
+        // Current WhatsApp Web version (an outdated one gets 405 Connection Failure)
+        const { version, isLatest, source } = await resolveWaVersion({ fetchLatestWaWebVersion, fetchLatestBaileysVersion }, logger);
+        logger.warn(`Using WA Web version ${version.join('.')} (source: ${source}, isLatest: ${isLatest})`);
 
         const socketLogger = pino({
             level: config.logging.level,
