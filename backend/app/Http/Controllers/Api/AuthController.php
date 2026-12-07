@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -27,6 +28,10 @@ class AuthController extends Controller
 
         // Verify password
         if (!Hash::check($request->password, $user->password)) {
+            // Format is matched by the fail2ban filter whatsapp-login: keep "Failed login from <ip>"
+            Log::channel('auth')->warning('Failed login from ' . $request->ip(), [
+                'user_agent' => substr((string) $request->userAgent(), 0, 200),
+            ]);
             throw ValidationException::withMessages([
                 'password' => ['The provided password is incorrect.'],
             ]);

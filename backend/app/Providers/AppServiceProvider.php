@@ -53,5 +53,20 @@ class AppServiceProvider extends ServiceProvider
                 ? Limit::perMinute(1200)->by('webhook:local')
                 : Limit::perMinute(120)->by('webhook:' . $request->ip());
         });
+
+        // Login: one shared password, so limit per IP and globally (distributed guessing).
+        // Failed attempts are also logged to storage/logs/auth.log for the fail2ban jail.
+        RateLimiter::for('login', function (Request $request) {
+            return [
+                Limit::perMinute(5)->by('login:ip:' . $request->ip()),
+                Limit::perHour(30)->by('login:ip-hour:' . $request->ip()),
+                Limit::perMinute(20)->by('login:global'),
+            ];
+        });
+
+        // Avatar proxy is public (<img> cannot send the token); a chat list loads many at once
+        RateLimiter::for('avatar', function (Request $request) {
+            return Limit::perMinute(300)->by('avatar:' . $request->ip());
+        });
     }
 }

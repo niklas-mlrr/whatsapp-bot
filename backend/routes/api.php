@@ -29,14 +29,14 @@ use App\Http\Controllers\Api\ContactController;
 
 // Public routes
 Route::post('/login', [\App\Http\Controllers\Api\AuthController::class, 'login'])
-    ->middleware('throttle:5,1'); // Rate limit: 5 attempts per minute
+    ->middleware('throttle:login'); // per IP and global, see AppServiceProvider
 
 Route::post('/test', function () {
     return response()->json(['status' => 'ok']);
 });
 
 // Image proxy for external avatars (bypass CSP/CORS on client)
-Route::get('/images/avatar', [ImageProxyController::class, 'avatar']);
+Route::get('/images/avatar', [ImageProxyController::class, 'avatar'])->middleware('throttle:avatar');
 
 // ============================================================================
 // DEBUG/TEST ENDPOINTS - ONLY AVAILABLE IN DEVELOPMENT

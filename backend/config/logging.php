@@ -129,6 +129,14 @@ return [
             'path' => storage_path('logs/laravel.log'),
         ],
 
+        // Failed logins, one line per attempt; read by the fail2ban jail whatsapp-login
+        'auth' => [
+            'driver' => 'single',
+            'path' => storage_path('logs/auth.log'),
+            'level' => 'info',
+            'replace_placeholders' => true,
+        ],
+
         'whatsapp' => [
             'driver' => 'custom',
             'via' => \App\Logging\CreateDailyWithFoldersLogger::class,

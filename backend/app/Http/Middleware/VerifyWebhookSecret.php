@@ -34,19 +34,19 @@ class VerifyWebhookSecret
             return $next($request);
         }
         
-        // Check for the secret in multiple possible locations
-        $providedSecret = $request->header('X-Webhook-Secret') 
-                       ?? $request->header('X-API-Key')
-                       ?? $request->input('webhook_secret');
-        
+        // Header only: a secret in the body or query string ends up in access logs and proxies
+        $providedSecret = $request->header('X-Webhook-Secret');
+
         // Verify the secret
-        if (!hash_equals($webhookSecret, $providedSecret ?? '')) {
+        if (!is_string($providedSecret) || !hash_equals($webhookSecret, $providedSecret)) {
+            // Path only: the query string may carry data we do not want in the log
             Log::warning('Webhook authentication failed', [
                 'ip' => $request->ip(),
                 'user_agent' => $request->userAgent(),
-                'url' => $request->fullUrl(),
+                'method' => $request->method(),
+                'path' => $request->path(),
             ]);
-            
+
             return response()->json([
                 'status' => 'error',
                 'message' => 'Unauthorized: Invalid webhook secret',
