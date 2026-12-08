@@ -11,6 +11,13 @@ updates:
       # Laravel majors are a project step, not a dependency bump
       - dependency-name: laravel/*
         update-types: [version-update:semver-major]
+      # intervention/image 3+ is an API rewrite (ImageManager/drivers): migrate as its own step
+      - dependency-name: intervention/image
+        update-types: [version-update:semver-major]
+      # PHPUnit 12+ drops doc-comment metadata (/** @test */), which the suite still uses;
+      # Laravel 12 targets PHPUnit 11. Convert to #[Test] attributes first.
+      - dependency-name: phpunit/phpunit
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: npm
     directory: /receiver
@@ -33,6 +40,13 @@ updates:
     groups:
       frontend-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # Tailwind 4 replaces tailwind.config.js with CSS-first config: a migration, not a bump
+      - dependency-name: tailwindcss
+        update-types: [version-update:semver-major]
+      # Types follow the Node runtime major (22 in CI and on the VPS)
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
