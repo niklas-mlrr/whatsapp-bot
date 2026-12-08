@@ -69,7 +69,7 @@ php artisan queue:restart              # graceful, no sudo
 
 Logs: `journalctl -u whatsapp-receiver -f` (openclaw is in `systemd-journal`), receiver file logs in
 `receiver/logs/YYYY/MM/app-DD.log`, backend in `backend/storage/logs/`.
-QR code after re-pairing: `journalctl -u whatsapp-receiver -n 500 -o cat | ~/scripts/qrtool/render-qr.sh --stdin`.
+QR code after re-pairing: `~/scripts/qrtool/render-qr.sh --journal` (newest QR from the receiver's journal).
 
 ## Changing a server config
 

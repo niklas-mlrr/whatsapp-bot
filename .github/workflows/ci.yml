@@ -35,10 +35,7 @@ jobs:
           php artisan key:generate
       - name: Route auth (every route needs auth or the webhook secret)
         run: php artisan test --filter=RouteAuthTest
-      - name: Full test suite (non-blocking until migrations run on sqlite)
-        # Some migrations use MySQL-only SQL (ALTER TABLE ... MODIFY ... ENUM): 16 DB tests error on sqlite.
-        # Remove continue-on-error once those migrations are guarded by DB::getDriverName().
-        continue-on-error: true
+      - name: Full test suite (sqlite in memory, see phpunit.xml)
         run: php artisan test
       - name: composer audit (production packages)
         run: composer audit --no-dev
