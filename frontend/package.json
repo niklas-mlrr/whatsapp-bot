@@ -12,5 +12,8 @@
     "format": "npm run format --workspace vue-project",
     "type-check": "npm run type-check --workspace vue-project",
     "test:unit": "npm run test:unit --workspace vue-project"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
   }
 }

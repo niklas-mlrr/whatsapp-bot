@@ -16,7 +16,7 @@
   "dependencies": {
     "@headlessui/vue": "^1.7.23",
     "@heroicons/vue": "^2.2.0",
-    "axios": "^1.6.0",
+    "axios": "^1.22.0",
     "laravel-echo": "^2.1.7",
     "pinia": "^3.0.3",
     "pusher-js": "^8.4.0",

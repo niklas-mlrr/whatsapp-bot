@@ -11,7 +11,7 @@
 #   backend/config/**          restart reverb
 #   receiver/package-lock.json npm ci --omit=dev
 #   receiver/**                restart whatsapp-receiver, wait until WhatsApp is connected again
-#   frontend/vue-project/**    type-check + vite build into dist.new, then swap (umask 022 for nginx)
+#   frontend/**                npm ci (lock changed), type-check, vite build into dist.new, swap (umask 022)
 #   deploy/** (not this file)  report only: root configs are installed by a sudo script
 # Service restarts use the NOPASSWD rule deploy/sudoers/whatsapp-deploy.
 set -euo pipefail
@@ -143,12 +143,12 @@ if changed '^receiver/'; then
 fi
 
 # ---- frontend -----------------------------------------------------------------------------
-if changed '^frontend/vue-project/'; then
-  F=$ROOT/frontend/vue-project
+if changed '^frontend/'; then
   (
-    cd "$F"
     umask 022   # nginx (www-data) must read dist; the openclaw umask 027 gave 403s before
-    changed '^frontend/vue-project/package-lock\.json$' && npm ci
+    # npm workspace: the lockfile and node_modules live in frontend/
+    if changed '^frontend/(vue-project/)?package(-lock)?\.json$'; then (cd "$ROOT/frontend" && npm ci); fi
+    cd "$ROOT/frontend/vue-project"
     npm run type-check
     rm -rf dist.new
     npx vite build --outDir dist.new --emptyOutDir
