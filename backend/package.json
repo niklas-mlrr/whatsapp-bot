@@ -7,8 +7,7 @@
     },
     "scripts": {
         "build": "vite build",
-        "dev": "vite",
-        "start-soketi": "npx soketi start --config=soketi.json"
+        "dev": "vite"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

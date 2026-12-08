@@ -49,16 +49,6 @@ You should see:
 2. Watch the queue worker terminal - you should see it processing
 3. Check your frontend - message should appear
 
-### Option B: Run Load Test
-
-```bash
-# Install axios if not already installed
-npm install axios
-
-# Run a quick test
-node load-test-queue.js --count 10 --type text
-```
-
 ## That's It! 🎉
 
 Your queue system is now running. Messages are processed asynchronously!

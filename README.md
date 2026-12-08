@@ -34,11 +34,9 @@ allgemeines Messenger-Produkt und keine öffentliche Demo.
 ├── backend/               # Laravel-Backend
 ├── frontend/              # Vue-3-Frontend
 ├── receiver/              # Node.js-WhatsApp-Client
+├── deploy/                # Serverkonfiguration (nginx, FPM, systemd, ...) + deploy.sh
 ├── docs/                  # Dokumentation
-│   ├── DEPLOYMENT.md      # Deployment-Anleitung
 │   ├── ENVIRONMENT.md     # Umgebungsvariablen
-│   ├── SECURITY.md        # Sicherheitsdetails
-│   ├── WEBSOCKET.md       # WebSocket-Setup
 │   ├── QUEUE.md           # Queue-/Worker-Setup
 │   └── archive/           # Ältere Dokumentation
 └── README.md
@@ -71,15 +69,14 @@ npm start
 
 Danach den QR-Code aus der Receiver-Konsole mit WhatsApp auf dem verbundenen
 Smartphone scannen. Details zu Umgebungsvariablen: [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md),
-zu Produktions-Deployment (Prozessmanager, Reverse Proxy): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+zu Produktions-Deployment (Benutzer, systemd, nginx, Deploy-Skript): [deploy/README.md](deploy/README.md).
 
 ## Security
 
-Vor einem Produktions-Deployment: Secrets generieren (`generate-secrets.sh` /
-`.ps1`), `APP_DEBUG=false` setzen, `WEBHOOK_SECRET` und `RECEIVER_API_KEY`
+Vor einem Produktions-Deployment: Secrets generieren (`generate-secrets.sh`),
+`APP_DEBUG=false` setzen, `WEBHOOK_SECRET` und `RECEIVER_API_KEY`
 zwischen Backend und Receiver abgleichen, `CORS_ALLOWED_ORIGINS` auf die
-tatsächliche Domain einschränken. Details in [docs/SECURITY.md](docs/SECURITY.md)
-und [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+tatsächliche Domain einschränken. Betrieb und Rechte: [deploy/README.md](deploy/README.md).
 
 Umgesetzt sind u. a. Webhook- und API-Key-Authentifizierung, CORS-Konfiguration,
 Rate-Limiting, Input-Validierung, parametrisierte Queries und HTTPS/TLS. Die
@@ -88,6 +85,6 @@ SSRF-Abwehr** — das gehört bei jeder Weiterentwicklung mitgedacht.
 
 ## Weitere Dokumentation
 
-- [WebSocket-Setup](docs/WEBSOCKET.md)
+- [Deployment und Serverkonfiguration](deploy/README.md)
 - [Queue-/Worker-Setup](docs/QUEUE.md)
-- [Sicherheitsdetails](docs/SECURITY.md)
+- [Ältere Dokumentation](docs/archive/) (Soketi, alte Deployment-Anleitungen)

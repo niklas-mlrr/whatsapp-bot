@@ -31,7 +31,8 @@ A full-stack WhatsApp bot dashboard. It consists of a Node.js receiver (WhatsApp
 ## Development Notes
 - **Environment:** Secrets are managed via `.env` files in `backend/` and the `receiver/` directory. Use `generate-secrets.sh` for production secret generation.
 - **Webhooks:** The receiver and backend must share a matching `WEBHOOK_SECRET` and `RECEIVER_API_KEY`.
-- **Real-time:** The project uses WebSockets for live updates. Backend configuration is found in `backend/soketi.json` or Laravel Reverb settings.
+- **Real-time:** Laravel Reverb (WebSocket); config in `backend/config/reverb.php` and the `REVERB_*` env vars.
+- **Production:** server configs and the deploy script live in `deploy/` (see `deploy/README.md`); prod runs as the users `whatsapp` (PHP) and `whatsapp-rx` (receiver).
 - **Logging:** 
   - Backend: `backend/storage/logs/laravel.log`
   - Receiver: `logs/app.log` (if `LOG_TO_FILE=true`)

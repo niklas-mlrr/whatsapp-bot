@@ -33,7 +33,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false, // no signed URLs in use; nginx serves storage/app/public
             'throw' => false,
             'report' => false,
         ],
