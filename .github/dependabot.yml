@@ -1,0 +1,39 @@
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /backend
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      backend-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Laravel majors are a project step, not a dependency bump
+      - dependency-name: laravel/*
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: npm
+    directory: /receiver
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      receiver-minor-patch:
+        update-types: [minor, patch]
+        exclude-patterns: ['@whiskeysockets/baileys']
+    ignore:
+      # Baileys 7.1 deprecates useMultiFileAuthState: move with migrateAuthState + session backup
+      # as its own step. Patch releases (7.0.x, incl. security fixes) still come through.
+      - dependency-name: '@whiskeysockets/baileys'
+        update-types: [version-update:semver-minor, version-update:semver-major]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      frontend-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

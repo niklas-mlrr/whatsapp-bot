@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 5 * * 1'   # weekly, so new advisories show up without a push
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (tests, route auth, composer audit)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, sqlite3, gd, intl, bcmath, pcntl
+          coverage: none
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - name: App key for tests
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+      - name: Route auth (every route needs auth or the webhook secret)
+        run: php artisan test --filter=RouteAuthTest
+      - name: Full test suite (non-blocking until migrations run on sqlite)
+        # Some migrations use MySQL-only SQL (ALTER TABLE ... MODIFY ... ENUM): 16 DB tests error on sqlite.
+        # Remove continue-on-error once those migrations are guarded by DB::getDriverName().
+        continue-on-error: true
+        run: php artisan test
+      - name: composer audit (production packages)
+        run: composer audit --no-dev
+
+  receiver:
+    name: Receiver (tests, npm audit)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: receiver
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: receiver/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: npm audit (production packages)
+        run: npm audit --omit=dev --audit-level=high
+
+  frontend:
+    name: Frontend (type-check, tests, build, npm audit)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run type-check
+      - run: npx vitest run
+        working-directory: frontend/vue-project
+      - run: npx vite build
+        working-directory: frontend/vue-project
+      - name: npm audit (production packages)
+        run: npm audit --omit=dev --audit-level=high
