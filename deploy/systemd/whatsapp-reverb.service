@@ -1,0 +1,51 @@
+# Laravel Reverb (WebSocket server, 127.0.0.1:8080) -> /etc/systemd/system/whatsapp-reverb.service
+# Replaces reverb.service (www-data, no sandbox) since 2026-12-08.
+[Unit]
+Description=WhatsApp bot Reverb WebSocket server
+After=network.target mysql.service
+
+[Service]
+User=whatsapp
+Group=whatsapp
+UMask=0027
+WorkingDirectory=/var/www/html/whatsapp-bot/backend
+ExecStart=/usr/bin/php artisan reverb:start --no-interaction
+Restart=always
+RestartSec=5
+SyslogIdentifier=whatsapp-reverb
+LimitNOFILE=65536
+
+# --- sandbox (systemd-analyze security whatsapp-...) ---
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# No MemoryDenyWriteExecute: PCRE JIT (PHP) and V8 (node) need W+X memory.
+ReadWritePaths=/var/www/html/whatsapp-bot/backend/storage /var/www/html/whatsapp-bot/backend/bootstrap/cache
+InaccessiblePaths=-/var/www/html/whatsapp-bot/receiver -/var/www/html/whatsapp-bot/baileys_auth_info
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Clients arrive via nginx on loopback; MySQL is on 127.0.0.1. Nothing else.
+IPAddressDeny=any
+IPAddressAllow=localhost
+# No open_basedir: Reverb probes Herd/Valet certificate paths and Laravel turns the warning into an exception.
+
+[Install]
+WantedBy=multi-user.target

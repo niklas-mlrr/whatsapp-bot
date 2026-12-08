@@ -1,0 +1,8 @@
+# The 4 queue workers -> /etc/systemd/system/whatsapp-queue.target
+# systemctl restart whatsapp-queue.target restarts all of them (PartOf= in the template).
+[Unit]
+Description=WhatsApp bot queue workers
+Wants=whatsapp-queue@1.service whatsapp-queue@2.service whatsapp-queue@3.service whatsapp-queue@4.service
+
+[Install]
+WantedBy=multi-user.target

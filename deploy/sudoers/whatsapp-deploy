@@ -1,0 +1,11 @@
+# -> /etc/sudoers.d/whatsapp-deploy (root:root 0440, check with visudo -cf)
+# Lets openclaw (deploys, switch-to-dev/prod.sh) manage only the WhatsApp bot units without a password.
+Cmnd_Alias WHATSAPP_UNITS = \
+    /usr/bin/systemctl start whatsapp-receiver.service, /usr/bin/systemctl stop whatsapp-receiver.service, \
+    /usr/bin/systemctl restart whatsapp-receiver.service, \
+    /usr/bin/systemctl start whatsapp-reverb.service, /usr/bin/systemctl stop whatsapp-reverb.service, \
+    /usr/bin/systemctl restart whatsapp-reverb.service, \
+    /usr/bin/systemctl start whatsapp-queue.target, /usr/bin/systemctl stop whatsapp-queue.target, \
+    /usr/bin/systemctl restart whatsapp-queue.target, \
+    /usr/bin/systemctl reload php8.4-fpm.service
+openclaw ALL=(root) NOPASSWD: WHATSAPP_UNITS

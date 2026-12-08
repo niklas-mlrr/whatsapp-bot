@@ -1,0 +1,47 @@
+# Laravel queue worker %i -> /etc/systemd/system/whatsapp-queue@.service
+# Started 4x through whatsapp-queue.target; replaces supervisor whatsapp-queue-worker (www-data) since 2026-12-08.
+# Graceful restart after deploys: php artisan queue:restart (workers exit, systemd starts them again).
+[Unit]
+Description=WhatsApp bot queue worker %i
+PartOf=whatsapp-queue.target
+After=network.target mysql.service
+
+[Service]
+User=whatsapp
+Group=whatsapp
+UMask=0027
+WorkingDirectory=/var/www/html/whatsapp-bot/backend
+ExecStart=/usr/bin/php -d open_basedir=/var/www/html/whatsapp-bot/backend/ -d sys_temp_dir=/var/www/html/whatsapp-bot/backend/storage/tmp -d upload_tmp_dir=/var/www/html/whatsapp-bot/backend/storage/tmp -d disable_functions=exec,passthru,shell_exec,system,proc_open,popen,pcntl_exec artisan queue:work --queue=high,default,low --sleep=3 --tries=3 --max-time=3600 --timeout=120
+Restart=always
+RestartSec=3
+# A job may run up to --timeout=120 s; SIGTERM lets the worker finish it.
+TimeoutStopSec=150
+SyslogIdentifier=whatsapp-queue-%i
+
+# --- sandbox (systemd-analyze security whatsapp-...) ---
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# No MemoryDenyWriteExecute: PCRE JIT (PHP) and V8 (node) need W+X memory.
+ReadWritePaths=/var/www/html/whatsapp-bot/backend/storage /var/www/html/whatsapp-bot/backend/bootstrap/cache
+InaccessiblePaths=-/var/www/html/whatsapp-bot/receiver -/var/www/html/whatsapp-bot/baileys_auth_info
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX

@@ -15,13 +15,11 @@ module.exports = {
       cwd: '/home/openclaw/projects/school/whatsapp_dev/receiver',
       watch: false,
       autorestart: true,
+      // Secrets (RECEIVER_API_KEY, BACKEND_API_KEY, WEBHOOK_SECRET) come from receiver/.env (dotenv).
       env: {
         NODE_ENV: 'development',
         PORT: '3001',
-        RECEIVER_API_KEY: 'dev_api_key_12345',
         BACKEND_API_URL: 'http://localhost:8001/api/whatsapp-webhook',
-        BACKEND_API_KEY: 'dev_api_key_12345',
-        WEBHOOK_SECRET: 'dev_webhook_secret_12345',
         WHATSAPP_CLIENT_NAME: 'WhatsApp Bot Dev',
         WHATSAPP_AUTH_DIR: './baileys_auth_info',
         LOG_LEVEL: 'debug',
