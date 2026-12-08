@@ -28,6 +28,10 @@ jobs:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, sqlite3, gd, intl, bcmath, pcntl
           coverage: none
+      - name: Laravel runtime directories
+        # backend/.gitignore ignores /storage and /bootstrap/cache as a whole, so a fresh checkout has
+        # neither; package:discover (composer post-autoload-dump) needs bootstrap/cache.
+        run: mkdir -p bootstrap/cache storage/app/public storage/framework/{cache/data,sessions,testing,views} storage/logs
       - run: composer install --no-interaction --no-progress --prefer-dist
       - name: App key for tests
         run: |
