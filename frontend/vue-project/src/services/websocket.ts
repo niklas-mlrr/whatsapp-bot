@@ -36,9 +36,14 @@ type ReactionEvent = {
   added: boolean;
   timestamp: string;
 };
-type MessageEditedCallback = (message: MessageEvent) => void;
-type MessageDeletedCallback = (messageId: string) => void;
-type PollUpdateCallback = (pollId: string, votes: unknown[]) => void;
+// Payloads as broadcast by backend/app/Services/WebSocketService.php and the
+// MessageEdited/MessageDeleted events; MessageList.vue consumes them unchanged.
+export type MessageEditedEvent = { message_id: string | number; chat_id: string | number; content: string; edited_at?: string };
+export type MessageDeletedEvent = { message_id: string | number; chat_id: string | number; deleted_at?: string; for_everyone?: boolean };
+export type PollUpdatedEvent = { message_id: string | number; chat_id: string | number; poll_votes: unknown[]; metadata: unknown };
+type MessageEditedCallback = (event: MessageEditedEvent) => void;
+type MessageDeletedCallback = (event: MessageDeletedEvent) => void;
+type PollUpdateCallback = (event: PollUpdatedEvent) => void;
 
 const reactionCallbacks = new Map<string, (event: unknown) => void>();
 const messageEditedCallbacks = new Map<string, MessageEditedCallback>();
@@ -236,26 +241,23 @@ async function initializeChannel(channelName: string): Promise<void> {
       });
     })
     .listen('.message.edited', (data: unknown) => {
-      const editData = data as { message: MessageEvent };
       messageEditedCallbacks.forEach(listener => {
         if (typeof listener === 'function') {
-          listener(editData.message);
+          listener(data as MessageEditedEvent);
         }
       });
     })
     .listen('.message.deleted', (data: unknown) => {
-      const deleteData = data as { message_id: string };
       messageDeletedCallbacks.forEach(listener => {
         if (typeof listener === 'function') {
-          listener(deleteData.message_id);
+          listener(data as MessageDeletedEvent);
         }
       });
     })
     .listen('.poll.updated', (data: unknown) => {
-      const pollData = data as { poll_id: string; votes: unknown[] };
       pollUpdateCallbacks.forEach(listener => {
         if (typeof listener === 'function') {
-          listener(pollData.poll_id, pollData.votes);
+          listener(data as PollUpdatedEvent);
         }
       });
     })
@@ -315,19 +317,15 @@ function listenForTyping(chatId: string, callback: (userId: string, isTyping: bo
 }
 
 /**
- * Listen for message read receipts.
+ * Listen for message read receipts / status updates (full payload: message_id, status, read_at, user_id, ...).
  */
-function listenForReadReceipts(chatId: string, callback: (messageId: string, userId: string) => void): () => void {
+function listenForReadReceipts(chatId: string, callback: (event: ReadReceiptEvent) => void): () => void {
   if (!chatId) return () => {};
 
   const channelName = `chat.${chatId}`;
   const listenerId = `read_${chatId}_${Date.now()}`;
 
-  const wrappedCallback = (data: ReadReceiptEvent) => {
-    callback(data.message_id, data.user_id);
-  };
-
-  readReceiptCallbacks.set(listenerId, wrappedCallback);
+  readReceiptCallbacks.set(listenerId, callback);
   initializeChannel(channelName);
 
   return () => {

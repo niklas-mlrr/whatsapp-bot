@@ -18,10 +18,16 @@ export interface TypingEvent {
   chat_id: string;
 }
 
+/** "message.read" payload from WebSocketService::messageStatusUpdated(). */
 export interface ReadReceiptEvent {
   message_id: string;
   user_id: string;
   chat_id: string;
+  status?: string;
+  delivered_at?: string | null;
+  read_at?: string | null;
+  is_read?: boolean;
+  participant_id?: string | null;
 }
 
 export interface UserPresenceEvent {
