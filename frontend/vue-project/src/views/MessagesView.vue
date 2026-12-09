@@ -620,6 +620,7 @@ import {
   type InlineFormat,
   type LineFormat,
 } from '@/utils/whatsappFormat'
+import { resolveChatUser } from '@/utils/chatUser'
 
 // Initialize theme store
 const themeStore = useThemeStore()
@@ -632,15 +633,8 @@ const updateViewportHeightVar = () => {
   } catch {}
 }
 
-// Base current user from auth (fallback)
-const currentUser = ref({
-  id: '1', // Replace with auth user id
-  name: 'Current User',
-  email: 'user@example.com',
-  avatar: null,
-  is_online: true,
-  last_seen: new Date().toISOString()
-})
+// Logged-in dashboard user (from the login response or /api/me)
+const authStore = useAuthStore()
 
 const chats = ref<any[]>([])
 const contacts = ref<any[]>([])
@@ -1147,15 +1141,8 @@ const fetchGroupChatMembers = async (chatId: string) => {
   }
 }
 
-// Derive current user for this chat: the member with phone === 'me'
-const currentUserForChat = computed(() => {
-  const me = membersForChat.value.find(m => m.phone === 'me')
-  if (me) {
-    return { id: me.id, name: 'You' }
-  }
-  // Fallback to auth currentUser
-  return { id: currentUser.value.id, name: currentUser.value.name }
-})
+// Current user for this chat: the member with phone 'me', else the logged-in user
+const currentUserForChat = computed(() => resolveChatUser(membersForChat.value, authStore.user))
 
 async function selectChat(chat: any) {
   selectedChat.value = chat
@@ -1812,7 +1799,12 @@ onMounted(async () => {
   if (!isAuthenticated) {
     return
   }
-  
+
+  // After a reload only the token survives; reactions etc. need the real user id
+  if (!authStore.user) {
+    void authStore.fetchUser()
+  }
+
   loadingChats.value = true
   errorChats.value = null
   try {

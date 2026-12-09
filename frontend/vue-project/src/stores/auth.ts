@@ -12,12 +12,8 @@ export interface User {
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(localStorage.getItem('token') || null);
-  const user = ref<User | null>({
-    id: 1,
-    name: 'Admin',
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
-  });
+  // Loaded from the login response or /api/me; never assume an id (user 1 is not the dashboard user)
+  const user = ref<User | null>(null);
   
   const isAuthenticated = computed(() => !!token.value);
   const router = useRouter();
@@ -38,8 +34,9 @@ export const useAuthStore = defineStore('auth', () => {
   const login = async (password: string) => {
     try {
       const response = await apiClient.post('/login', { password });
-      const { token: authToken } = response.data;
+      const { token: authToken, user: authUser } = response.data;
       setToken(authToken);
+      user.value = authUser ?? null;
       return response.data;
     } catch (error) {
       console.error('Login failed:', error);
@@ -52,12 +49,25 @@ export const useAuthStore = defineStore('auth', () => {
     apiClient.post('/logout').finally(() => {
       // Clear auth state regardless of API call result
       token.value = null;
+      user.value = null;
       localStorage.removeItem('token');
       delete apiClient.defaults.headers.common['Authorization'];
       
       // Redirect to login
       router.push('/login');
     });
+  };
+
+  // Load the logged-in user (after a page reload only the token survives)
+  const fetchUser = async (): Promise<User | null> => {
+    if (!token.value) return null;
+    try {
+      const response = await apiClient.get('/me');
+      user.value = response.data;
+    } catch (error) {
+      console.error('Failed to load the current user:', error);
+    }
+    return user.value;
   };
 
   // Check if the current token is still valid
@@ -81,5 +91,6 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     logout,
     checkAuth,
+    fetchUser,
   };
 });

@@ -1153,6 +1153,8 @@ const markMessagesAsRead = async (messageIds: string[]) => {
 
 // Reaction handlers
 const handleAddReaction = async (payload: { messageId: string | number; emoji: string }) => {
+  // No user id yet (/api/me pending or failed): never attribute the reaction to someone else
+  if (!props.currentUser.id) return;
   try {
     const response = await apiClient.post(`/messages/${payload.messageId}/reactions`, {
       user_id: props.currentUser.id,
@@ -1176,6 +1178,7 @@ const handleAddReaction = async (payload: { messageId: string | number; emoji: s
 };
 
 const handleRemoveReaction = async (payload: { messageId: string | number }) => {
+  if (!props.currentUser.id) return;
   try {
     const response = await apiClient.delete(`/messages/${payload.messageId}/reactions/${props.currentUser.id}`);
     
