@@ -19,33 +19,13 @@ class WhatsAppMessageResource extends JsonResource
             ?? $this->media_url
             ?? ($this->metadata['media_path'] ?? null);
 
-        $mediaUrl = null;
-
-        if ($mediaPath) {
-            if (filter_var($mediaPath, FILTER_VALIDATE_URL)) {
-                $mediaUrl = $mediaPath;
-            } elseif (Storage::disk('public')->exists($mediaPath)) {
-                $mediaUrl = asset('storage/' . $mediaPath);
-            } elseif (Storage::disk('s3')->exists($mediaPath)) {
-                $mediaUrl = Storage::disk('s3')->url($mediaPath);
-            }
-        }
+        $mediaUrl = self::publicUrl($mediaPath);
         
         // Ensure metadata is an array (it should be cast automatically, but be explicit)
         $metadata = is_array($this->metadata) ? $this->metadata : [];
         
         // Generate thumbnail URL if available
-        $thumbnailUrl = null;
-        if (!empty($metadata['thumbnail_path'])) {
-            $thumbnailPath = $metadata['thumbnail_path'];
-            if (filter_var($thumbnailPath, FILTER_VALIDATE_URL)) {
-                $thumbnailUrl = $thumbnailPath;
-            } else if (Storage::disk('public')->exists($thumbnailPath)) {
-                $thumbnailUrl = asset('storage/' . $thumbnailPath);
-            } else if (Storage::disk('s3')->exists($thumbnailPath)) {
-                $thumbnailUrl = Storage::disk('s3')->url($thumbnailPath);
-            }
-        }
+        $thumbnailUrl = self::publicUrl($metadata['thumbnail_path'] ?? null);
         
         // Extract media metadata
         $mediaMetadata = [];
@@ -185,5 +165,33 @@ class WhatsAppMessageResource extends JsonResource
                 'timestamp' => now()->toIso8601String(),
             ],
         ];
+    }
+
+    /**
+     * URL for a stored media path: absolute URLs pass through (checked by scheme, not
+     * FILTER_VALIDATE_URL, which rejects stored names with spaces such as old
+     * "x.ogg; codecs=opus" voice notes); relative paths resolve on the public disk.
+     * S3 is consulted only when it is the default disk: the S3 Flysystem adapter is
+     * not installed, and touching the disk without it throws.
+     */
+    public static function publicUrl(?string $path): ?string
+    {
+        if (!$path) {
+            return null;
+        }
+
+        if (preg_match('#^https?://#i', $path)) {
+            return $path;
+        }
+
+        if (Storage::disk('public')->exists($path)) {
+            return asset('storage/' . $path);
+        }
+
+        if (config('filesystems.default') === 's3' && Storage::disk('s3')->exists($path)) {
+            return Storage::disk('s3')->url($path);
+        }
+
+        return null;
     }
 }

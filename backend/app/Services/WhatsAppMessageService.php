@@ -331,7 +331,7 @@ class WhatsAppMessageService
             }
 
             // Generate filename with directory structure for better organization
-            $extension = Str::after($data->mimetype, 'image/');
+            $extension = self::extensionFromMimeSubtype($data->mimetype, 'jpg');
             $directory = 'uploads/images/' . date('Y/m/d');
             $filename = sprintf('%s/%s.%s', $directory, Str::uuid(), $extension);
 
@@ -402,7 +402,7 @@ class WhatsAppMessageService
             }
 
             // Generate filename with directory structure
-            $extension = Str::after($data->mimetype, 'video/');
+            $extension = self::extensionFromMimeSubtype($data->mimetype, 'mp4');
             $directory = 'uploads/videos/' . date('Y/m/d');
             $filename = sprintf('%s/%s.%s', $directory, Str::uuid(), $extension);
 
@@ -470,7 +470,7 @@ class WhatsAppMessageService
             }
 
             // Generate filename with directory structure
-            $extension = Str::after($data->mimetype, 'audio/') ?: 'mp3';
+            $extension = self::extensionFromMimeSubtype($data->mimetype, 'mp3');
             $directory = 'uploads/audio/' . date('Y/m/d');
             $filename = sprintf('%s/%s.%s', $directory, Str::uuid(), $extension);
 
@@ -884,6 +884,17 @@ class WhatsAppMessageService
     /**
      * Get file extension from MIME type
      */
+    /**
+     * File extension from a MIME subtype, without parameters: "audio/ogg; codecs=opus" -> "ogg".
+     * Taking everything after the slash once produced files named "<uuid>.ogg; codecs=opus".
+     */
+    public static function extensionFromMimeSubtype(string $mimeType, string $fallback): string
+    {
+        $subtype = strtolower(trim(Str::after(Str::before($mimeType, ';'), '/')));
+
+        return preg_match('/^[a-z0-9][a-z0-9.+-]*$/', $subtype) ? $subtype : $fallback;
+    }
+
     private function getExtensionFromMimeType(string $mimeType): ?string
     {
         $mimeToExt = [
@@ -901,7 +912,7 @@ class WhatsAppMessageService
             'application/x-7z-compressed' => '7z',
         ];
         
-        return $mimeToExt[strtolower($mimeType)] ?? null;
+        return $mimeToExt[strtolower(trim(Str::before($mimeType, ';')))] ?? null;
     }
 
     /**
