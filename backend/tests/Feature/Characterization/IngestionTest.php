@@ -150,7 +150,8 @@ class IngestionTest extends CharacterizationTestCase
         $this->webhook($reaction('X2', '👍'))->assertOk();
         $this->webhook($reaction('X3', '❤️'))->assertOk();
         $this->webhook($reaction('X4', ''))->assertOk();
-        $this->webhook($reaction('X5', '😂') + ['reactedMessageId' => 'UNKNOWN'])->assertOk();
+        // array_merge, not +: the target must really be unknown
+        $this->webhook(array_merge($reaction('X5', '😂'), ['reactedMessageId' => 'UNKNOWN']))->assertOk();
 
         $this->snapshot('reaction');
     }
