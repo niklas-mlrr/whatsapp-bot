@@ -415,30 +415,12 @@ class ChatController extends Controller
         }
     }
 
-    public function destroy(Request $request, $chatId)
+    public function destroy(Request $request, $chatId, ChatMessageQuery $query)
     {
         try {
-            // Access check - ensure user has access to this chat
+            // Members of the chat only (no fallback to the "first user")
             $user = $request->user();
-            $hasAccess = false;
-            
-            if ($user) {
-                $chatAccess = DB::select("SELECT 1 FROM chat_user WHERE chat_id = ? AND user_id = ?", [$chatId, $user->id]);
-                $hasAccess = !empty($chatAccess);
-            }
-
-            if (!$hasAccess) {
-                $fallbackUser = \App\Models\User::getFirstUser();
-                if ($fallbackUser) {
-                    $chatAccess = DB::select("SELECT 1 FROM chat_user WHERE chat_id = ? AND user_id = ?", [$chatId, $fallbackUser->id]);
-                    if (!empty($chatAccess)) {
-                        $user = $fallbackUser;
-                        $hasAccess = true;
-                    }
-                }
-            }
-
-            if (!$hasAccess) {
+            if (!$query->isMember($user, $chatId)) {
                 return response()->json(['error' => 'Access denied'], 403);
             }
 

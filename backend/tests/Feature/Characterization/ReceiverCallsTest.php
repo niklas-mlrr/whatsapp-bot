@@ -55,6 +55,20 @@ class ReceiverCallsTest extends CharacterizationTestCase
         ]);
     }
 
+    public function test_only_members_can_delete_a_chat(): void
+    {
+        $this->webhook(['from' => self::ALICE, 'sender' => self::ALICE, 'chat' => self::GROUP, 'type' => 'text',
+            'isGroup' => true, 'senderJid' => self::ALICE, 'messageId' => 'G1', 'body' => 'Gruppe',
+            'messageTimestamp' => 1764590400])->assertOk();
+        // ingestion attached the Admin; an outsider must not be able to delete via the old fallback
+        Sanctum::actingAs(User::factory()->create(['name' => 'Outsider', 'phone' => '491708888888']));
+
+        $this->deleteJson('/api/chats/1')->assertForbidden();
+
+        $this->assertDatabaseHas('chats', ['id' => 1]);
+        $this->assertSame([], $this->receiverRequests());
+    }
+
     public function test_group_reaction_and_leaving_a_deleted_group(): void
     {
         $this->webhook(['from' => self::ALICE, 'sender' => self::ALICE, 'chat' => self::GROUP, 'type' => 'text',
