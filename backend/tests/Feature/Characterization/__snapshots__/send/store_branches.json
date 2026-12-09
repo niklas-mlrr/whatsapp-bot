@@ -1,23 +1,28 @@
 {
     "responses": {
         "reaction": {
-            "status": "success",
-            "message": "Reaction processed",
-            "data": {
-                "message_id": 1,
-                "reactions": {
-                    "2": "👍"
-                }
+            "message": "The selected type is invalid.",
+            "errors": {
+                "type": [
+                    "The selected type is invalid."
+                ]
             }
         },
         "reaction_unknown_message": {
-            "status": "error",
-            "message": "Message not found"
+            "message": "The selected type is invalid.",
+            "errors": {
+                "type": [
+                    "The selected type is invalid."
+                ]
+            }
         },
         "poll_update": {
-            "status": "error",
-            "message": "Failed to process poll vote",
-            "error": "Undefined array key \"pollMessageId\""
+            "message": "The selected type is invalid.",
+            "errors": {
+                "type": [
+                    "The selected type is invalid."
+                ]
+            }
         }
     },
     "receiver": [
@@ -47,19 +52,6 @@
                 "bio": null,
                 "status": "offline",
                 "last_seen_at": null
-            },
-            {
-                "id": 2,
-                "name": "WhatsApp User",
-                "password": "<unstable>",
-                "phone": "491701111111@s.whatsapp.net",
-                "remember_token": null,
-                "created_at": "2026-12-01 12:00:00",
-                "updated_at": "2026-12-01 12:00:00",
-                "profile_picture_url": null,
-                "bio": null,
-                "status": "offline",
-                "last_seen_at": "2026-12-01 12:00:00"
             }
         ],
         "chats": [
@@ -139,11 +131,7 @@
                 },
                 "created_at": "2026-12-01 12:00:00",
                 "updated_at": "2026-12-01 12:00:00",
-                "reactions": {
-                    "<json>": {
-                        "2": "👍"
-                    }
-                },
+                "reactions": null,
                 "reply_to_message_id": null,
                 "edited_at": null,
                 "deleted_at": null,

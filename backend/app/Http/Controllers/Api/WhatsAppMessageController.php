@@ -9,6 +9,7 @@ use App\Models\Chat;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Http\Resources\WhatsAppMessageResource;
+use App\Services\ContactResolver;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -312,12 +313,13 @@ class WhatsAppMessageController extends Controller
     }
 
     // POST /api/messages
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, ContactResolver $contacts): JsonResponse
     {
         $data = $request->validate([
             'sender' => 'required|string',
             'chat' => 'required|string',
-            'type' => 'required|string',
+            // what the dashboard sends (MessagesView.vue); reactions and votes have their own routes
+            'type' => 'required|string|in:text,image,video,audio,document,poll',
             'content' => 'nullable|string',
             'media' => 'nullable|string',
             'mimetype' => 'nullable|string',
@@ -330,10 +332,6 @@ class WhatsAppMessageController extends Controller
             'quotedMessage.quotedMessageId' => 'nullable|string',
             'quotedMessage.quotedContent' => 'nullable|string',
             'quotedMessage.quotedSender' => 'nullable|string',
-            // Reaction-specific fields
-            'reactedMessageId' => 'nullable|string',
-            'emoji' => 'nullable|string',
-            'senderJid' => 'nullable|string',
             // Sender profile info
             'senderProfilePictureUrl' => 'nullable|url',
             'senderBio' => 'nullable|string|max:500',
@@ -348,24 +346,15 @@ class WhatsAppMessageController extends Controller
             'pollData.selectableOptionsCount' => 'nullable|integer|min:0',
         ]);
         
-        // Handle reaction messages separately
-        if ($data['type'] === 'reaction') {
-            return $this->handleReaction($data);
-        }
-        
-        // Handle poll update messages (votes) separately
-        if ($data['type'] === 'poll_update') {
-            return $this->handlePollUpdate($data);
-        }
         if (empty($data['sending_time'])) {
             $data['sending_time'] = now();
         }
         // Resolve sender and chat to IDs required by whatsapp_messages schema
         // 1) Resolve or create user by phone - safely
-        $user = $this->findOrCreateUserSafely($data['sender']);
+        $user = $contacts->resolveUser($data['sender']);
         
         // Create or update contact entry with profile info
-        $this->createOrUpdateContact($user, $data);
+        $contacts->upsertContact($data['sender'], $data['senderProfilePictureUrl'] ?? null, $data['senderBio'] ?? null);
         
         // Also update user profile for backward compatibility
         if (!empty($data['senderProfilePictureUrl']) || !empty($data['senderBio'])) {
@@ -859,266 +848,6 @@ class WhatsAppMessageController extends Controller
     }
     
     /**
-     * Handle incoming reaction messages
-     * 
-     * @param array $data
-     * @return JsonResponse
-     */
-    private function handleReaction(array $data): JsonResponse
-    {
-        try {
-            \Log::info('Processing reaction', [
-                'reactedMessageId' => $data['reactedMessageId'] ?? null,
-                'emoji' => $data['emoji'] ?? null,
-                'sender' => $data['sender'] ?? null,
-            ]);
-            
-            // Find the message by WhatsApp message ID stored in metadata
-            $message = WhatsAppMessage::where('metadata->message_id', $data['reactedMessageId'])
-                ->orWhere('id', $data['reactedMessageId'])
-                ->first();
-            
-            if (!$message) {
-                \Log::warning('Message not found for reaction', [
-                    'reactedMessageId' => $data['reactedMessageId']
-                ]);
-                
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Message not found'
-                ], 404);
-            }
-            
-            // Get or create user safely
-            $senderPhone = $data['senderJid'] ?? $data['sender'];
-            $user = $this->findOrCreateUserSafely($senderPhone);
-            
-            // Get current reactions
-            $reactions = $message->reactions ?? [];
-            
-            // If emoji is empty, remove the reaction
-            if (empty($data['emoji'])) {
-                unset($reactions[$user->id]);
-                \Log::info('Removed reaction', [
-                    'message_id' => $message->id,
-                    'user_id' => $user->id
-                ]);
-            } else {
-                // Add or update reaction
-                $reactions[$user->id] = $data['emoji'];
-                \Log::info('Added/updated reaction', [
-                    'message_id' => $message->id,
-                    'user_id' => $user->id,
-                    'emoji' => $data['emoji']
-                ]);
-            }
-            
-            // Update message with new reactions
-            $message->update([
-                'reactions' => empty($reactions) ? null : $reactions
-            ]);
-            
-            // Broadcast the reaction update via WebSocket
-            broadcast(new \App\Events\MessageReaction(
-                $message,
-                $user,
-                $data['emoji'] ?? '',
-                !empty($data['emoji'])
-            ))->toOthers();
-            
-            return response()->json([
-                'status' => 'success',
-                'message' => 'Reaction processed',
-                'data' => [
-                    'message_id' => $message->id,
-                    'reactions' => $reactions,
-                ]
-            ]);
-            
-        } catch (\Exception $e) {
-            \Log::error('Error processing reaction', [
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-                'data' => $data
-            ]);
-            
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Failed to process reaction',
-                'error' => $e->getMessage()
-            ], 500);
-        }
-    }
-    
-    /**
-     * Handle incoming poll update messages (votes)
-     * 
-     * @param array $data
-     * @return JsonResponse
-     */
-    private function handlePollUpdate(array $data): JsonResponse
-    {
-        try {
-            \Log::info('Processing poll update (vote)', [
-                'pollMessageId' => $data['pollMessageId'] ?? null,
-                'sender' => $data['sender'] ?? null,
-                'senderTimestampMs' => $data['senderTimestampMs'] ?? null,
-                'selectedOptionIndex' => $data['selectedOptionIndex'] ?? null,
-                'selectedOptions' => $data['selectedOptions'] ?? [],
-            ]);
-            
-            // Find the poll message by WhatsApp message ID stored in metadata
-            $pollMessage = WhatsAppMessage::where('metadata->message_id', $data['pollMessageId'])
-                ->orWhere('id', $data['pollMessageId'])
-                ->first();
-            
-            if (!$pollMessage) {
-                \Log::warning('Poll message not found for vote', [
-                    'pollMessageId' => $data['pollMessageId']
-                ]);
-                
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Poll message not found'
-                ], 404);
-            }
-            
-            // Verify this is actually a poll message
-            if ($pollMessage->type !== 'poll') {
-                \Log::warning('Message is not a poll', [
-                    'message_id' => $pollMessage->id,
-                    'message_type' => $pollMessage->type
-                ]);
-                
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Message is not a poll'
-                ], 400);
-            }
-            
-            // Get or create user safely
-            $senderPhone = $data['senderJid'] ?? $data['sender'];
-            $user = $this->findOrCreateUserSafely($senderPhone);
-            
-            // Extract poll data from metadata
-            $pollData = $pollMessage->metadata['poll_data'] ?? [];
-            $options = $pollData['options'] ?? [];
-            
-            if (empty($options)) {
-                \Log::warning('Poll has no options', [
-                    'message_id' => $pollMessage->id
-                ]);
-                
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Poll has no options'
-                ], 400);
-            }
-            
-            // Get current vote counts from metadata
-            $metadata = $pollMessage->metadata;
-            $voteCounts = $metadata['poll_vote_counts'] ?? [];
-            
-            // Initialize vote counts if not present
-            foreach ($options as $index => $option) {
-                if (!isset($voteCounts[strval($index)])) {
-                    $voteCounts[strval($index)] = 0;
-                }
-            }
-            
-            // Process the vote
-            $votedOptions = [];
-            
-            if (isset($data['selectedOptionIndex']) && $data['selectedOptionIndex'] !== null) {
-                // Single vote
-                $optionIndex = $data['selectedOptionIndex'];
-                if ($optionIndex >= 0 && $optionIndex < count($options)) {
-                    $votedOptions[] = $optionIndex;
-                    $voteCounts[strval($optionIndex)]++;
-                } else {
-                    \Log::warning('Invalid option index for poll vote', [
-                        'option_index' => $optionIndex,
-                        'options_count' => count($options)
-                    ]);
-                }
-            } elseif (!empty($data['selectedOptions']) && is_array($data['selectedOptions'])) {
-                // Multiple votes
-                foreach ($data['selectedOptions'] as $optionIndex) {
-                    if ($optionIndex >= 0 && $optionIndex < count($options)) {
-                        $votedOptions[] = $optionIndex;
-                        $voteCounts[strval($optionIndex)]++;
-                    } else {
-                        \Log::warning('Invalid option index in multiple poll votes', [
-                            'option_index' => $optionIndex,
-                            'options_count' => count($options)
-                        ]);
-                    }
-                }
-            }
-            
-            // Update the poll message with new vote counts
-            $metadata['poll_vote_counts'] = $voteCounts;
-            $pollMessage->update(['metadata' => $metadata]);
-            
-            // Record the vote in the poll_votes table for tracking
-            foreach ($votedOptions as $optionIndex) {
-                \App\Models\PollVote::updateOrCreate([
-                    'message_id' => $pollMessage->id,
-                    'user_id' => $user->id,
-                    'option_index' => $optionIndex,
-                ], [
-                    'voted_at' => now(),
-                ]);
-            }
-            
-            \Log::info('Poll vote(s) recorded successfully', [
-                'poll_message_id' => $pollMessage->id,
-                'voter_user_id' => $user->id,
-                'poll_name' => $pollData['name'] ?? 'Unknown Poll',
-                'voted_options' => $votedOptions,
-                'updated_vote_counts' => $voteCounts
-            ]);
-            
-            // Reload the message with poll votes relationship
-            $pollMessage->load('pollVotes');
-            
-            // Broadcast the vote update via WebSocket service
-            try {
-                $websocketService = app(\App\Services\WebSocketService::class);
-                $websocketService->messageUpdated($pollMessage);
-            } catch (\Exception $e) {
-                \Log::error('Failed to broadcast poll vote update via WebSocket', [
-                    'error' => $e->getMessage(),
-                ]);
-            }
-            
-            return response()->json([
-                'status' => 'success',
-                'message' => 'Poll vote(s) processed',
-                'data' => [
-                    'poll_message_id' => $pollMessage->id,
-                    'voter_id' => $user->id,
-                    'voted_options' => $votedOptions,
-                    'updated_vote_counts' => $voteCounts,
-                ]
-            ]);
-            
-        } catch (\Exception $e) {
-            \Log::error('Error processing poll update', [
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-                'data' => $data
-            ]);
-            
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Failed to process poll vote',
-                'error' => $e->getMessage()
-            ], 500);
-        }
-    }
-    
-    /**
      * Handle message edit notification from receiver (when another user edits a message)
      */
     public function notifyEdit(Request $request): JsonResponse
@@ -1255,107 +984,6 @@ class WhatsAppMessageController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
-    }
-    
-    /**
-     * Find or create a user for the given phone number - safely
-     */
-    private function findOrCreateUserSafely(string $phone): User
-    {
-        // Handle special case where sender is "me" (current authenticated user)
-        if ($phone === 'me') {
-            $user = auth()->user();
-            if (!$user) {
-                throw new \InvalidArgumentException("No authenticated user found for sender 'me'");
-            }
-            return $user;
-        }
-        
-        // First try to find by phone if it exists
-        $user = User::where('phone', $phone)->first();
-        
-        if ($user) {
-            return $user;
-        }
-        
-        // Validate phone number before creating user
-        \Log::debug('Validating phone number', [
-            'phone' => $phone,
-            'isValid' => $this->isValidPhoneNumber($phone)
-        ]);
-        
-        if (!$this->isValidPhoneNumber($phone)) {
-            \Log::warning('Skipping user creation for invalid phone number', [
-                'phone' => $phone,
-            ]);
-            
-            // Return a default user or throw an exception
-            throw new \InvalidArgumentException("Invalid phone number: {$phone}");
-        }
-        
-        // If not found by phone, create a new user
-        try {
-            $user = User::create([
-                'name' => 'WhatsApp User', // Default name
-                'password' => bcrypt(Str::random(16)), // Random password
-                'phone' => $phone,
-                'status' => 'offline',
-                'last_seen_at' => now(),
-            ]);
-            
-            \Log::info('Created new user', [
-                'user_id' => $user->id,
-                'phone' => $phone,
-            ]);
-            
-            return $user;
-        } catch (\Exception $e) {
-            \Log::error('Failed to create user', [
-                'phone' => $phone,
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
-            
-            // If user creation fails, try to find an existing user by phone again
-            // in case it was created by another process
-            $user = User::where('phone', $phone)->first();
-            
-            if ($user) {
-                return $user;
-            }
-            
-            // If we still can't find the user, rethrow the exception
-            throw $e;
-        }
-    }
-    
-    /**
-     * Validate if a phone number is valid for user creation
-     */
-    private function isValidPhoneNumber(string $phone): bool
-    {
-        // Remove @suffix if present
-        $cleanPhone = preg_replace('/@.*$/', '', $phone);
-        
-        // Extract only digits
-        $digits = preg_replace('/[^\d]/', '', $cleanPhone);
-        
-        // Check if it's a reasonable phone number length
-        if (strlen($digits) < 7 || strlen($digits) > 15) {
-            return false;
-        }
-        
-        // Skip obviously fake numbers (like the ones we saw)
-        if (str_contains($phone, '@lid') || str_contains($phone, '@g.us')) {
-            return false;
-        }
-        
-        // Skip numbers that are too long or too short
-        if (strlen($digits) > 15 || strlen($digits) < 7) {
-            return false;
-        }
-        
-        return true;
     }
     
     /**
@@ -1510,84 +1138,6 @@ class WhatsAppMessageController extends Controller
             'message' => 'Vote recorded',
             'data' => (new WhatsAppMessageResource($message))->toArray(request())
         ]);
-    }
-
-    /**
-     * Create or update contact entry with profile information.
-     */
-    private function createOrUpdateContact($user, array $data): void
-    {
-        try {
-            $appUser = User::getFirstUser();
-            if (!$appUser) {
-                \Log::warning('Cannot create/update contact: no app user found');
-                return;
-            }
-
-            // Extract phone number from sender
-            $phone = $data['sender'];
-            
-            // Check if contact already exists
-            $existingContact = \App\Models\Contact::where('user_id', $appUser->id)
-                ->where('phone', $phone)
-                ->first();
-
-            if ($existingContact) {
-                // Contact exists - only update profile picture and bio, keep existing name
-                $updates = [];
-                
-                if (!empty($data['senderProfilePictureUrl']) && $existingContact->profile_picture_url !== $data['senderProfilePictureUrl']) {
-                    $updates['profile_picture_url'] = $data['senderProfilePictureUrl'];
-                }
-                if (!empty($data['senderBio']) && $existingContact->bio !== $data['senderBio']) {
-                    $updates['bio'] = $data['senderBio'];
-                }
-
-                if (!empty($updates)) {
-                    $existingContact->update($updates);
-                    \Log::info('Updated existing contact profile info', [
-                        'contact_id' => $existingContact->id,
-                        'phone' => $phone,
-                        'name' => $existingContact->name,
-                        'updated_fields' => array_keys($updates),
-                    ]);
-                }
-            } else {
-                // Contact doesn't exist - create new one with generated name
-                // Count existing contacts to generate sequential name
-                $contactCount = \App\Models\Contact::where('user_id', $appUser->id)->count();
-                $generatedName = 'Unbekannter Benutzer ' . ($contactCount + 1);
-
-                $contactData = [
-                    'user_id' => $appUser->id,
-                    'phone' => $phone,
-                    'name' => $generatedName,
-                ];
-
-                // Add profile info if provided
-                if (!empty($data['senderProfilePictureUrl'])) {
-                    $contactData['profile_picture_url'] = $data['senderProfilePictureUrl'];
-                }
-                if (!empty($data['senderBio'])) {
-                    $contactData['bio'] = $data['senderBio'];
-                }
-
-                $contact = \App\Models\Contact::create($contactData);
-
-                \Log::info('Created new contact with profile info', [
-                    'contact_id' => $contact->id,
-                    'phone' => $phone,
-                    'name' => $generatedName,
-                    'has_picture' => !empty($data['senderProfilePictureUrl']),
-                    'has_bio' => !empty($data['senderBio']),
-                ]);
-            }
-        } catch (\Throwable $e) {
-            \Log::error('Failed to create/update contact', [
-                'error' => $e->getMessage(),
-                'sender' => $data['sender'] ?? null,
-            ]);
-        }
     }
 
     /**

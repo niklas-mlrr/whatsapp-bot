@@ -12,13 +12,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 class WhatsAppMessageService
 {
     protected WebSocketService $webSocketService;
 
-    public function __construct(WebSocketService $webSocketService)
+    public function __construct(WebSocketService $webSocketService, private readonly ContactResolver $contacts)
     {
         $this->webSocketService = $webSocketService;
     }
@@ -197,12 +196,12 @@ class WhatsAppMessageService
                 $this->mergeLidSenderIfNeeded($data);
 
                 // Find or create user - but only for valid phone numbers
-                Log::channel('whatsapp')->debug('About to call findOrCreateUserSafely', [
+                Log::channel('whatsapp')->debug('Resolving sender', [
                     'sender' => $data->sender,
                     'type' => $data->type
                 ]);
-                $user = $this->findOrCreateUserSafely($data->sender);
-                Log::channel('whatsapp')->debug('findOrCreateUserSafely returned', [
+                $user = $this->contacts->resolveUser($data->sender);
+                Log::channel('whatsapp')->debug('Sender resolved', [
                     'user_id' => $user->id,
                     'phone' => $user->phone
                 ]);
@@ -952,7 +951,7 @@ class WhatsAppMessageService
             ]);
 
             // Create or update the contact entry (works for both direct and group messages)
-            $this->createOrUpdateContact($user, $data);
+            $this->contacts->upsertContact($data->sender, $data->senderProfilePictureUrl, $data->senderBio);
 
             // Also update user's own profile fields if provided (for backward compatibility)
             $userUpdates = [];
@@ -974,227 +973,6 @@ class WhatsAppMessageService
                 'error' => $e->getMessage(),
             ]);
         }
-    }
-
-    /**
-     * Create or update contact entry with profile information.
-     * Contacts are independent from chats, so we sync profile data separately.
-     */
-    private function createOrUpdateContact(User $sender, WhatsAppMessageData $data): void
-    {
-        try {
-            $appUser = User::getFirstUser();
-            if (!$appUser) {
-                Log::channel('whatsapp')->warning('Cannot create/update contact: no app user found');
-                return;
-            }
-
-            // Extract phone number from sender
-            $phone = $data->sender;
-            
-            // Check if contact already exists
-            $existingContact = \App\Models\Contact::where('user_id', $appUser->id)
-                ->where('phone', $phone)
-                ->first();
-
-            if ($existingContact) {
-                // Contact exists - only update profile picture and bio, keep existing name
-                $updates = [];
-                
-                if (!empty($data->senderProfilePictureUrl) && $existingContact->profile_picture_url !== $data->senderProfilePictureUrl) {
-                    $updates['profile_picture_url'] = $data->senderProfilePictureUrl;
-                }
-                if (!empty($data->senderBio) && $existingContact->bio !== $data->senderBio) {
-                    $updates['bio'] = $data->senderBio;
-                }
-
-                if (!empty($updates)) {
-                    $existingContact->update($updates);
-                    Log::channel('whatsapp')->info('Updated existing contact profile info', [
-                        'contact_id' => $existingContact->id,
-                        'phone' => $phone,
-                        'name' => $existingContact->name,
-                        'updated_fields' => array_keys($updates),
-                    ]);
-                    
-                    // Broadcast contact update via WebSocket
-                    $this->webSocketService->contactUpdated($existingContact);
-                }
-            } else {
-                // Contact doesn't exist - create new one with generated name
-                // Count existing contacts to generate sequential name
-                $contactCount = \App\Models\Contact::where('user_id', $appUser->id)->count();
-                $generatedName = 'Unbekannter Benutzer ' . ($contactCount + 1);
-
-                $contactData = [
-                    'user_id' => $appUser->id,
-                    'phone' => $phone,
-                    'name' => $generatedName,
-                ];
-
-                // Add profile info if provided
-                if (!empty($data->senderProfilePictureUrl)) {
-                    $contactData['profile_picture_url'] = $data->senderProfilePictureUrl;
-                }
-                if (!empty($data->senderBio)) {
-                    $contactData['bio'] = $data->senderBio;
-                }
-
-                $contact = \App\Models\Contact::create($contactData);
-
-                Log::channel('whatsapp')->info('Created new contact with profile info', [
-                    'contact_id' => $contact->id,
-                    'phone' => $phone,
-                    'name' => $generatedName,
-                    'has_picture' => !empty($data->senderProfilePictureUrl),
-                    'has_bio' => !empty($data->senderBio),
-                ]);
-                
-                // Broadcast new contact via WebSocket
-                $this->webSocketService->contactUpdated($contact);
-            }
-        } catch (\Throwable $e) {
-            Log::channel('whatsapp')->error('Failed to create/update contact', [
-                'error' => $e->getMessage(),
-                'sender' => $data->sender ?? null,
-                'trace' => $e->getTraceAsString(),
-            ]);
-        }
-    }
-    
-    /**
-     * Find or create a user for the given phone number - safely
-     */
-    private function findOrCreateUserSafely(string $phone): User
-    {
-        // First try to find by phone if it exists
-        $user = User::where('phone', $phone)->first();
-        
-        if ($user) {
-            return $user;
-        }
-        
-        // Validate phone number before creating user
-        Log::channel('whatsapp')->debug('Validating phone number', [
-            'phone' => $phone,
-            'isValid' => $this->isValidPhoneNumber($phone)
-        ]);
-        
-        if (!$this->isValidPhoneNumber($phone)) {
-            Log::channel('whatsapp')->warning('Invalid phone number detected, using mapping approach', [
-                'phone' => $phone,
-            ]);
-            
-            // For @lid numbers, try to find the real phone number from chat_user mapping
-            // This should map 150599471509579@lid to 4917646765869
-            $mapping = DB::table('chat_user')
-                ->where('whatsapp_id', $phone)
-                ->first();
-            
-            if ($mapping) {
-                // Found mapping, use the real user
-                $user = User::find($mapping->user_id);
-                if ($user) {
-                    Log::channel('whatsapp')->info('Found mapped user for invalid phone', [
-                        'phone' => $phone,
-                        'mapped_user_id' => $user->id,
-                        'real_phone' => $user->phone
-                    ]);
-                    return $user;
-                }
-            }
-            
-            // Create a temporary user for @lid numbers
-            try {
-                $user = User::create([
-                    'name' => 'Temporary User', // Special name to identify temporary users
-                    'password' => bcrypt(Str::random(16)), // Random password
-                    'phone' => $phone,
-                    'status' => 'offline',
-                    'last_seen_at' => now(),
-                ]);
-                
-                Log::channel('whatsapp')->info('Created temporary user for invalid phone', [
-                    'user_id' => $user->id,
-                    'phone' => $phone,
-                    'note' => 'This should be mapped to real phone number 4917646765869'
-                ]);
-                
-                return $user;
-            } catch (\Exception $e) {
-                Log::channel('whatsapp')->error('Failed to create temporary user', [
-                    'phone' => $phone,
-                    'error' => $e->getMessage(),
-                ]);
-                
-                // If we can't create a user, throw an exception
-                throw new \InvalidArgumentException("Invalid phone number: {$phone}");
-            }
-        }
-        
-        // If not found by phone, create a new user
-        try {
-            $user = User::create([
-                'name' => 'WhatsApp User', // Default name
-                'password' => bcrypt(Str::random(16)), // Random password
-                'phone' => $phone,
-                'status' => 'offline',
-                'last_seen_at' => now(),
-            ]);
-            
-            Log::channel('whatsapp')->info('Created new user', [
-                'user_id' => $user->id,
-                'phone' => $phone,
-            ]);
-            
-            return $user;
-        } catch (\Exception $e) {
-            Log::channel('whatsapp')->error('Failed to create user', [
-                'phone' => $phone,
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
-            
-            // If user creation fails, try to find an existing user by phone again
-            // in case it was created by another process
-            $user = User::where('phone', $phone)->first();
-            
-            if ($user) {
-                return $user;
-            }
-            
-            // If we still can't find the user, rethrow the exception
-            throw $e;
-        }
-    }
-    
-    /**
-     * Validate if a phone number is valid for user creation
-     */
-    private function isValidPhoneNumber(string $phone): bool
-    {
-        // Remove @suffix if present
-        $cleanPhone = preg_replace('/@.*$/', '', $phone);
-        
-        // Extract only digits
-        $digits = preg_replace('/[^\d]/', '', $cleanPhone);
-        
-        // Check if it's a reasonable phone number length
-        if (strlen($digits) < 7 || strlen($digits) > 15) {
-            return false;
-        }
-        
-        // Skip obviously fake numbers (like the ones we saw)
-        if (str_contains($phone, '@lid') || str_contains($phone, '@g.us')) {
-            return false;
-        }
-        
-        // Skip numbers that are too long or too short
-        if (strlen($digits) > 15 || strlen($digits) < 7) {
-            return false;
-        }
-        
-        return true;
     }
 
     
