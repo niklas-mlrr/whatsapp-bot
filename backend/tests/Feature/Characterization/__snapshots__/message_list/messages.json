@@ -1,0 +1,428 @@
+{
+    "all": {
+        "data": [
+            {
+                "id": "1",
+                "content": "Hallo *fett*",
+                "sender_id": "2",
+                "sender_name": "WhatsApp User",
+                "sender_phone": "491701111111@s.whatsapp.net",
+                "chat_id": "1",
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "delivered_at": null,
+                "read_at": null,
+                "read_by": [],
+                "type": "text",
+                "direction": "inbound",
+                "status": "delivered",
+                "is_from_me": false,
+                "media": null,
+                "mimetype": null,
+                "filename": null,
+                "size": null,
+                "metadata": {
+                    "original_content": "Hallo *fett*",
+                    "content_length": 12,
+                    "message_id": "A1",
+                    "sender_jid": null,
+                    "sender_lid": null
+                },
+                "reactions": null,
+                "reaction_users": null,
+                "reply_to_message_id": null,
+                "quoted_message": null,
+                "sender_avatar_url": null,
+                "poll_votes": null,
+                "receipt_statuses": []
+            },
+            {
+                "id": "2",
+                "content": "Bild",
+                "sender_id": "2",
+                "sender_name": "WhatsApp User",
+                "sender_phone": "491701111111@s.whatsapp.net",
+                "chat_id": "1",
+                "created_at": "2026-12-01 12:01:00",
+                "updated_at": "2026-12-01 12:01:00",
+                "delivered_at": null,
+                "read_at": null,
+                "read_by": [],
+                "type": "image",
+                "direction": "inbound",
+                "status": "delivered",
+                "is_from_me": false,
+                "media": "uploads/images/<date>/<uuid>.png",
+                "mimetype": null,
+                "filename": null,
+                "size": 70,
+                "metadata": {
+                    "original_mimetype": "image/png",
+                    "file_size": 70,
+                    "thumbnail_path": null,
+                    "media_path": "uploads/images/<date>/<uuid>.png",
+                    "dimensions": {
+                        "width": 1,
+                        "height": 1
+                    },
+                    "message_id": "A2",
+                    "sender_jid": null,
+                    "sender_lid": null
+                },
+                "reactions": null,
+                "reaction_users": null,
+                "reply_to_message_id": null,
+                "quoted_message": null,
+                "sender_avatar_url": null,
+                "poll_votes": null,
+                "receipt_statuses": []
+            },
+            {
+                "id": "3",
+                "content": "Antwort",
+                "sender_id": "1",
+                "sender_name": "Admin",
+                "sender_phone": "491709999999",
+                "chat_id": "1",
+                "created_at": "2026-12-01 12:02:00",
+                "updated_at": "2026-12-01 12:03:00",
+                "delivered_at": null,
+                "read_at": null,
+                "read_by": [],
+                "type": "text",
+                "direction": "inbound",
+                "status": "delivered",
+                "is_from_me": true,
+                "media": null,
+                "mimetype": null,
+                "filename": null,
+                "size": null,
+                "metadata": {
+                    "sender": "me",
+                    "chat": "491701111111@s.whatsapp.net",
+                    "sending_time": "2026-12-01 12:02:00",
+                    "message_id": "OUT1"
+                },
+                "reactions": {
+                    "2": "👍"
+                },
+                "reaction_users": {
+                    "2": "+491701111111"
+                },
+                "reply_to_message_id": 1,
+                "quoted_message": {
+                    "id": "1",
+                    "content": "Hallo *fett*",
+                    "type": "text",
+                    "sender": "491701111111@s.whatsapp.net",
+                    "sender_name": "+491701111111"
+                },
+                "sender_avatar_url": null,
+                "poll_votes": null,
+                "receipt_statuses": []
+            },
+            {
+                "id": "4",
+                "content": "Wann?",
+                "sender_id": "2",
+                "sender_name": "WhatsApp User",
+                "sender_phone": "491701111111@s.whatsapp.net",
+                "chat_id": "1",
+                "created_at": "2026-12-01 12:03:00",
+                "updated_at": "2026-12-01 12:03:00",
+                "delivered_at": null,
+                "read_at": null,
+                "read_by": [],
+                "type": "poll",
+                "direction": "inbound",
+                "status": "delivered",
+                "is_from_me": false,
+                "media": null,
+                "mimetype": null,
+                "filename": null,
+                "size": null,
+                "metadata": {
+                    "poll_data": {
+                        "name": "Wann?",
+                        "selectableOptionsCount": 1,
+                        "options": [
+                            {
+                                "optionName": "Mo"
+                            },
+                            {
+                                "optionName": "Di"
+                            }
+                        ]
+                    },
+                    "poll_vote_counts": [
+                        0,
+                        1
+                    ],
+                    "original_content": "Wann?",
+                    "message_id": "A4"
+                },
+                "reactions": null,
+                "reaction_users": null,
+                "reply_to_message_id": null,
+                "quoted_message": null,
+                "sender_avatar_url": null,
+                "poll_votes": [
+                    {
+                        "user_id": 2,
+                        "option_index": 1,
+                        "voted_at": "2026-12-01 12:03:00"
+                    }
+                ],
+                "receipt_statuses": []
+            },
+            {
+                "id": "5",
+                "content": "wird gelöscht",
+                "sender_id": "2",
+                "sender_name": "WhatsApp User",
+                "sender_phone": "491701111111@s.whatsapp.net",
+                "chat_id": "1",
+                "created_at": "2026-12-01 12:04:00",
+                "updated_at": "2026-12-01 12:04:00",
+                "delivered_at": null,
+                "read_at": null,
+                "read_by": [],
+                "type": "text",
+                "direction": "inbound",
+                "status": "delivered",
+                "is_from_me": false,
+                "media": null,
+                "mimetype": null,
+                "filename": null,
+                "size": null,
+                "metadata": {
+                    "original_content": "wird gelöscht",
+                    "content_length": 13,
+                    "message_id": "A6",
+                    "sender_jid": null,
+                    "sender_lid": null
+                },
+                "reactions": null,
+                "reaction_users": null,
+                "reply_to_message_id": null,
+                "quoted_message": null,
+                "sender_avatar_url": null,
+                "poll_votes": null,
+                "receipt_statuses": []
+            },
+            {
+                "id": "6",
+                "content": "Zitat",
+                "sender_id": "2",
+                "sender_name": "WhatsApp User",
+                "sender_phone": "491701111111@s.whatsapp.net",
+                "chat_id": "1",
+                "created_at": "2026-12-01 12:04:00",
+                "updated_at": "2026-12-01 12:04:00",
+                "delivered_at": null,
+                "read_at": null,
+                "read_by": [],
+                "type": "text",
+                "direction": "inbound",
+                "status": "delivered",
+                "is_from_me": false,
+                "media": null,
+                "mimetype": null,
+                "filename": null,
+                "size": null,
+                "metadata": {
+                    "original_content": "Zitat",
+                    "content_length": 5,
+                    "message_id": "A7",
+                    "sender_jid": null,
+                    "sender_lid": null
+                },
+                "reactions": null,
+                "reaction_users": null,
+                "reply_to_message_id": 1,
+                "quoted_message": {
+                    "id": "1",
+                    "content": "Hallo *fett*",
+                    "type": "text",
+                    "sender": "491701111111@s.whatsapp.net",
+                    "sender_name": "+491701111111"
+                },
+                "sender_avatar_url": null,
+                "poll_votes": null,
+                "receipt_statuses": []
+            }
+        ],
+        "total": 6
+    },
+    "limit_2": {
+        "data": [
+            {
+                "id": "5",
+                "content": "wird gelöscht",
+                "sender_id": "2",
+                "sender_name": "WhatsApp User",
+                "sender_phone": "491701111111@s.whatsapp.net",
+                "chat_id": "1",
+                "created_at": "2026-12-01 12:04:00",
+                "updated_at": "2026-12-01 12:04:00",
+                "delivered_at": null,
+                "read_at": null,
+                "read_by": [],
+                "type": "text",
+                "direction": "inbound",
+                "status": "delivered",
+                "is_from_me": false,
+                "media": null,
+                "mimetype": null,
+                "filename": null,
+                "size": null,
+                "metadata": {
+                    "original_content": "wird gelöscht",
+                    "content_length": 13,
+                    "message_id": "A6",
+                    "sender_jid": null,
+                    "sender_lid": null
+                },
+                "reactions": null,
+                "reaction_users": null,
+                "reply_to_message_id": null,
+                "quoted_message": null,
+                "sender_avatar_url": null,
+                "poll_votes": null,
+                "receipt_statuses": []
+            },
+            {
+                "id": "6",
+                "content": "Zitat",
+                "sender_id": "2",
+                "sender_name": "WhatsApp User",
+                "sender_phone": "491701111111@s.whatsapp.net",
+                "chat_id": "1",
+                "created_at": "2026-12-01 12:04:00",
+                "updated_at": "2026-12-01 12:04:00",
+                "delivered_at": null,
+                "read_at": null,
+                "read_by": [],
+                "type": "text",
+                "direction": "inbound",
+                "status": "delivered",
+                "is_from_me": false,
+                "media": null,
+                "mimetype": null,
+                "filename": null,
+                "size": null,
+                "metadata": {
+                    "original_content": "Zitat",
+                    "content_length": 5,
+                    "message_id": "A7",
+                    "sender_jid": null,
+                    "sender_lid": null
+                },
+                "reactions": null,
+                "reaction_users": null,
+                "reply_to_message_id": 1,
+                "quoted_message": {
+                    "id": "1",
+                    "content": "Hallo *fett*",
+                    "type": "text",
+                    "sender": "491701111111@s.whatsapp.net",
+                    "sender_name": "+491701111111"
+                },
+                "sender_avatar_url": null,
+                "poll_votes": null,
+                "receipt_statuses": []
+            }
+        ],
+        "total": 2
+    },
+    "before_4": {
+        "data": [
+            {
+                "id": "2",
+                "content": "Bild",
+                "sender_id": "2",
+                "sender_name": "WhatsApp User",
+                "sender_phone": "491701111111@s.whatsapp.net",
+                "chat_id": "1",
+                "created_at": "2026-12-01 12:01:00",
+                "updated_at": "2026-12-01 12:01:00",
+                "delivered_at": null,
+                "read_at": null,
+                "read_by": [],
+                "type": "image",
+                "direction": "inbound",
+                "status": "delivered",
+                "is_from_me": false,
+                "media": "uploads/images/<date>/<uuid>.png",
+                "mimetype": null,
+                "filename": null,
+                "size": 70,
+                "metadata": {
+                    "original_mimetype": "image/png",
+                    "file_size": 70,
+                    "thumbnail_path": null,
+                    "media_path": "uploads/images/<date>/<uuid>.png",
+                    "dimensions": {
+                        "width": 1,
+                        "height": 1
+                    },
+                    "message_id": "A2",
+                    "sender_jid": null,
+                    "sender_lid": null
+                },
+                "reactions": null,
+                "reaction_users": null,
+                "reply_to_message_id": null,
+                "quoted_message": null,
+                "sender_avatar_url": null,
+                "poll_votes": null,
+                "receipt_statuses": []
+            },
+            {
+                "id": "3",
+                "content": "Antwort",
+                "sender_id": "1",
+                "sender_name": "Admin",
+                "sender_phone": "491709999999",
+                "chat_id": "1",
+                "created_at": "2026-12-01 12:02:00",
+                "updated_at": "2026-12-01 12:03:00",
+                "delivered_at": null,
+                "read_at": null,
+                "read_by": [],
+                "type": "text",
+                "direction": "inbound",
+                "status": "delivered",
+                "is_from_me": true,
+                "media": null,
+                "mimetype": null,
+                "filename": null,
+                "size": null,
+                "metadata": {
+                    "sender": "me",
+                    "chat": "491701111111@s.whatsapp.net",
+                    "sending_time": "2026-12-01 12:02:00",
+                    "message_id": "OUT1"
+                },
+                "reactions": {
+                    "2": "👍"
+                },
+                "reaction_users": {
+                    "2": "+491701111111"
+                },
+                "reply_to_message_id": 1,
+                "quoted_message": {
+                    "id": "1",
+                    "content": "Hallo *fett*",
+                    "type": "text",
+                    "sender": "491701111111@s.whatsapp.net",
+                    "sender_name": "+491701111111"
+                },
+                "sender_avatar_url": null,
+                "poll_votes": null,
+                "receipt_statuses": []
+            }
+        ],
+        "total": 2
+    }
+}

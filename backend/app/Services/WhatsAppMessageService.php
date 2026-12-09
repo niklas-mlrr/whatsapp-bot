@@ -882,9 +882,6 @@ class WhatsAppMessageService
     }
 
     /**
-     * Get file extension from MIME type
-     */
-    /**
      * File extension from a MIME subtype, without parameters: "audio/ogg; codecs=opus" -> "ogg".
      * Taking everything after the slash once produced files named "<uuid>.ogg; codecs=opus".
      */
@@ -895,6 +892,9 @@ class WhatsAppMessageService
         return preg_match('/^[a-z0-9][a-z0-9.+-]*$/', $subtype) ? $subtype : $fallback;
     }
 
+    /**
+     * Get file extension from MIME type
+     */
     private function getExtensionFromMimeType(string $mimeType): ?string
     {
         $mimeToExt = [

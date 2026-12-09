@@ -1,0 +1,316 @@
+{
+    "responses": {
+        "vote_1": {
+            "status": "success",
+            "message": "Vote recorded",
+            "data": {
+                "id": 1,
+                "sender_id": 1,
+                "sender": "me",
+                "sender_name": "Admin",
+                "chat_id": 1,
+                "chat": "491701111111@s.whatsapp.net",
+                "type": "poll",
+                "content": "Wann?",
+                "mimetype": null,
+                "sending_time": "2026-12-01T12:00:00+01:00",
+                "created_at": "2026-12-01T12:00:00+01:00",
+                "updated_at": "2026-12-01T12:00:00+01:00",
+                "deleted_at": null,
+                "direction": "outgoing",
+                "status": "delivered",
+                "delivered_at": null,
+                "read_at": null,
+                "read_by": [],
+                "is_read": false,
+                "is_from_me": true,
+                "filename": null,
+                "size": null,
+                "media": [],
+                "reactions": [],
+                "metadata": {
+                    "sender": "me",
+                    "chat": "491701111111@s.whatsapp.net",
+                    "sending_time": "2026-12-01 12:00:00",
+                    "poll_data": {
+                        "name": "Wann?",
+                        "selectableOptionsCount": 1,
+                        "options": [
+                            {
+                                "optionName": "Mo"
+                            },
+                            {
+                                "optionName": "Di"
+                            }
+                        ]
+                    },
+                    "poll_vote_counts": [
+                        0,
+                        1
+                    ],
+                    "message_id": "OUT1"
+                },
+                "poll_votes": [
+                    {
+                        "user_id": 1,
+                        "option_index": 1,
+                        "voted_at": "2026-12-01T12:00:00+01:00"
+                    }
+                ],
+                "reply_to_message_id": null,
+                "quoted_message": null,
+                "sender_info": {
+                    "id": 1,
+                    "name": "Admin",
+                    "avatar": "https://ui-avatars.com/api/?name=Admin&background=random&color=fff",
+                    "phone": "491709999999"
+                }
+            }
+        },
+        "vote_0": {
+            "status": "success",
+            "message": "Vote recorded",
+            "data": {
+                "id": 1,
+                "sender_id": 1,
+                "sender": "me",
+                "sender_name": "Admin",
+                "chat_id": 1,
+                "chat": "491701111111@s.whatsapp.net",
+                "type": "poll",
+                "content": "Wann?",
+                "mimetype": null,
+                "sending_time": "2026-12-01T12:00:00+01:00",
+                "created_at": "2026-12-01T12:00:00+01:00",
+                "updated_at": "2026-12-01T12:00:00+01:00",
+                "deleted_at": null,
+                "direction": "outgoing",
+                "status": "delivered",
+                "delivered_at": null,
+                "read_at": null,
+                "read_by": [],
+                "is_read": false,
+                "is_from_me": true,
+                "filename": null,
+                "size": null,
+                "media": [],
+                "reactions": [],
+                "metadata": {
+                    "sender": "me",
+                    "chat": "491701111111@s.whatsapp.net",
+                    "sending_time": "2026-12-01 12:00:00",
+                    "poll_data": {
+                        "name": "Wann?",
+                        "selectableOptionsCount": 1,
+                        "options": [
+                            {
+                                "optionName": "Mo"
+                            },
+                            {
+                                "optionName": "Di"
+                            }
+                        ]
+                    },
+                    "poll_vote_counts": [
+                        1,
+                        0
+                    ],
+                    "message_id": "OUT1"
+                },
+                "poll_votes": [
+                    {
+                        "user_id": 1,
+                        "option_index": 0,
+                        "voted_at": "2026-12-01T12:00:00+01:00"
+                    }
+                ],
+                "reply_to_message_id": null,
+                "quoted_message": null,
+                "sender_info": {
+                    "id": 1,
+                    "name": "Admin",
+                    "avatar": "https://ui-avatars.com/api/?name=Admin&background=random&color=fff",
+                    "phone": "491709999999"
+                }
+            }
+        },
+        "invalid": 400
+    },
+    "receiver": [
+        {
+            "method": "POST",
+            "url": "<receiver>/send-message",
+            "body": {
+                "chat": "491701111111@s.whatsapp.net",
+                "type": "poll",
+                "content": "Wann?",
+                "media": null,
+                "mimetype": null,
+                "pollData": {
+                    "name": "Wann?",
+                    "selectableOptionsCount": 1,
+                    "options": [
+                        {
+                            "optionName": "Mo"
+                        },
+                        {
+                            "optionName": "Di"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "method": "POST",
+            "url": "<receiver>/send-poll-vote",
+            "body": {
+                "chatJid": "491701111111@s.whatsapp.net",
+                "pollMessageId": "OUT1",
+                "selectedOptions": [
+                    1
+                ]
+            }
+        },
+        {
+            "method": "POST",
+            "url": "<receiver>/send-poll-vote",
+            "body": {
+                "chatJid": "491701111111@s.whatsapp.net",
+                "pollMessageId": "OUT1",
+                "selectedOptions": [
+                    0
+                ]
+            }
+        }
+    ],
+    "db": {
+        "users": [
+            {
+                "id": 1,
+                "name": "Admin",
+                "password": "<unstable>",
+                "phone": "491709999999",
+                "remember_token": "<unstable>",
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "profile_picture_url": null,
+                "bio": null,
+                "status": "offline",
+                "last_seen_at": null
+            }
+        ],
+        "chats": [
+            {
+                "id": 1,
+                "name": "+491701111111",
+                "type": "private",
+                "last_message_id": 1,
+                "unread_count": 0,
+                "participants": {
+                    "<json>": [
+                        "491701111111@s.whatsapp.net",
+                        "me"
+                    ]
+                },
+                "metadata": {
+                    "<json>": {
+                        "whatsapp_id": "491701111111@s.whatsapp.net",
+                        "created_by": 1
+                    }
+                },
+                "is_group": 0,
+                "created_by": 1,
+                "is_archived": 0,
+                "is_muted": 0,
+                "last_message_at": "2026-12-01 12:00:00",
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "pending_approval": 0
+            }
+        ],
+        "chat_user": [
+            {
+                "id": 1,
+                "chat_id": 1,
+                "user_id": 1,
+                "role": "member",
+                "joined_at": "<unstable>",
+                "left_at": null,
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "whatsapp_id": null
+            }
+        ],
+        "contacts": [
+            {
+                "id": 1,
+                "user_id": 1,
+                "name": "Unbekannter Benutzer 1",
+                "phone": "me",
+                "profile_picture_url": null,
+                "bio": null,
+                "metadata": null,
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00"
+            }
+        ],
+        "whatsapp_messages": [
+            {
+                "id": 1,
+                "chat_id": 1,
+                "sender_id": 1,
+                "content": "Wann?",
+                "type": "poll",
+                "media_url": null,
+                "media_type": null,
+                "media_size": null,
+                "status": "delivered",
+                "read_at": null,
+                "metadata": {
+                    "<json>": {
+                        "sender": "me",
+                        "chat": "491701111111@s.whatsapp.net",
+                        "sending_time": "2026-12-01 12:00:00",
+                        "poll_data": {
+                            "name": "Wann?",
+                            "selectableOptionsCount": 1,
+                            "options": [
+                                {
+                                    "optionName": "Mo"
+                                },
+                                {
+                                    "optionName": "Di"
+                                }
+                            ]
+                        },
+                        "poll_vote_counts": [
+                            1,
+                            0
+                        ],
+                        "message_id": "OUT1"
+                    }
+                },
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "reactions": null,
+                "reply_to_message_id": null,
+                "edited_at": null,
+                "deleted_at": null,
+                "delivered_at": null,
+                "read_by": null
+            }
+        ],
+        "poll_votes": [
+            {
+                "id": 1,
+                "message_id": 1,
+                "user_id": 1,
+                "option_index": 0,
+                "voted_at": "2026-12-01 12:00:00",
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00"
+            }
+        ],
+        "lid_mappings": []
+    }
+}

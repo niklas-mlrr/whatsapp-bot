@@ -1,0 +1,206 @@
+{
+    "db": {
+        "users": [
+            {
+                "id": 1,
+                "name": "WhatsApp User",
+                "password": "<unstable>",
+                "phone": "491701111111@s.whatsapp.net",
+                "remember_token": null,
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "profile_picture_url": null,
+                "bio": null,
+                "status": "offline",
+                "last_seen_at": "2026-12-01 12:00:00"
+            }
+        ],
+        "chats": [
+            {
+                "id": 1,
+                "name": "+491701111111",
+                "type": "private",
+                "last_message_id": 4,
+                "unread_count": 4,
+                "participants": {
+                    "<json>": [
+                        "491701111111@s.whatsapp.net",
+                        "me"
+                    ]
+                },
+                "metadata": {
+                    "<json>": {
+                        "whatsapp_id": "491701111111@s.whatsapp.net",
+                        "created_by": "1"
+                    }
+                },
+                "is_group": 0,
+                "created_by": 1,
+                "is_archived": 0,
+                "is_muted": 0,
+                "last_message_at": "2026-12-01 12:00:00",
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "pending_approval": 1
+            }
+        ],
+        "chat_user": [
+            {
+                "id": 1,
+                "chat_id": 1,
+                "user_id": 1,
+                "role": "member",
+                "joined_at": "<unstable>",
+                "left_at": null,
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "whatsapp_id": null
+            }
+        ],
+        "contacts": [],
+        "whatsapp_messages": [
+            {
+                "id": 1,
+                "chat_id": 1,
+                "sender_id": 1,
+                "content": "Bild",
+                "type": "image",
+                "media_url": "uploads/images/<date>/<uuid>.png",
+                "media_type": null,
+                "media_size": null,
+                "status": "delivered",
+                "read_at": null,
+                "metadata": {
+                    "<json>": {
+                        "original_mimetype": "image/png",
+                        "file_size": 70,
+                        "thumbnail_path": null,
+                        "media_path": "uploads/images/<date>/<uuid>.png",
+                        "dimensions": {
+                            "width": 1,
+                            "height": 1
+                        },
+                        "message_id": "M1",
+                        "sender_jid": null,
+                        "sender_lid": null
+                    }
+                },
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "reactions": null,
+                "reply_to_message_id": null,
+                "edited_at": null,
+                "deleted_at": null,
+                "delivered_at": null,
+                "read_by": null
+            },
+            {
+                "id": 2,
+                "chat_id": 1,
+                "sender_id": 1,
+                "content": "",
+                "type": "audio",
+                "media_url": "uploads/audio/<date>/<uuid>.ogg",
+                "media_type": null,
+                "media_size": null,
+                "status": "delivered",
+                "read_at": null,
+                "metadata": {
+                    "<json>": {
+                        "original_mimetype": "audio/ogg; codecs=opus",
+                        "file_size": 9,
+                        "media_path": "uploads/audio/<date>/<uuid>.ogg",
+                        "duration": 7,
+                        "filename": null,
+                        "message_id": "M2",
+                        "sender_jid": null,
+                        "sender_lid": null
+                    }
+                },
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "reactions": null,
+                "reply_to_message_id": null,
+                "edited_at": null,
+                "deleted_at": null,
+                "delivered_at": null,
+                "read_by": null
+            },
+            {
+                "id": 3,
+                "chat_id": 1,
+                "sender_id": 1,
+                "content": "PDF",
+                "type": "document",
+                "media_url": "uploads/documents/<date>/<uuid>.pdf",
+                "media_type": null,
+                "media_size": null,
+                "status": "delivered",
+                "read_at": null,
+                "metadata": {
+                    "<json>": {
+                        "original_mimetype": "application/pdf",
+                        "file_size": 13,
+                        "media_path": "uploads/documents/<date>/<uuid>.pdf",
+                        "extension": "pdf",
+                        "filename": "Arbeitsblatt.pdf",
+                        "original_name": "Arbeitsblatt.pdf",
+                        "message_id": "M3",
+                        "sender_jid": null,
+                        "sender_lid": null
+                    }
+                },
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "reactions": null,
+                "reply_to_message_id": null,
+                "edited_at": null,
+                "deleted_at": null,
+                "delivered_at": null,
+                "read_by": null
+            },
+            {
+                "id": 4,
+                "chat_id": 1,
+                "sender_id": 1,
+                "content": "Video",
+                "type": "video",
+                "media_url": "uploads/videos/<date>/<uuid>.mp4",
+                "media_type": null,
+                "media_size": null,
+                "status": "delivered",
+                "read_at": null,
+                "metadata": {
+                    "<json>": {
+                        "original_mimetype": "video/mp4",
+                        "file_size": 8,
+                        "thumbnail_path": null,
+                        "media_path": "uploads/videos/<date>/<uuid>.mp4",
+                        "duration": null,
+                        "filename": null,
+                        "message_id": "M4",
+                        "sender_jid": null,
+                        "sender_lid": null
+                    }
+                },
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "reactions": null,
+                "reply_to_message_id": null,
+                "edited_at": null,
+                "deleted_at": null,
+                "delivered_at": null,
+                "read_by": null
+            }
+        ],
+        "poll_votes": [],
+        "lid_mappings": []
+    },
+    "files": [
+        "uploads/audio/<date>/<uuid>.ogg",
+        "uploads/documents/<date>/<uuid>.pdf",
+        "uploads/images/<date>/<uuid>.png",
+        "uploads/videos/<date>/<uuid>.mp4"
+    ],
+    "receiver": []
+}

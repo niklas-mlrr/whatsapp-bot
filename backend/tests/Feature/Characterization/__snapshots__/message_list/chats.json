@@ -1,0 +1,40 @@
+{
+    "data": [
+        {
+            "id": 1,
+            "name": "+491701111111",
+            "original_name": "491701111111@s.whatsapp.net",
+            "is_group": 0,
+            "participants": [
+                "491701111111",
+                "me"
+            ],
+            "metadata": {
+                "whatsapp_id": "491701111111@s.whatsapp.net",
+                "created_by": "2"
+            },
+            "avatar_url": null,
+            "contact_info": {
+                "profile_picture_url": null,
+                "description": null,
+                "type": "unknown"
+            },
+            "contact_info_updated_at": null,
+            "updated_at": "2026-12-01 12:04:00",
+            "created_at": "2026-12-01 12:00:00",
+            "last_message_at": "2026-12-01T12:04:00+01:00",
+            "description": null,
+            "is_archived": 0,
+            "is_muted": 0,
+            "pending_approval": true,
+            "unread_count": 5,
+            "users": [],
+            "last_message": null,
+            "last_message_preview": "Zitat"
+        }
+    ],
+    "total": 1,
+    "per_page": 1,
+    "current_page": 1,
+    "last_page": 1
+}

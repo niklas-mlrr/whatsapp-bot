@@ -1,0 +1,8 @@
+{
+    "messages_status": 200,
+    "latest_status": 200,
+    "latest_body": {
+        "data": [],
+        "total": 0
+    }
+}
