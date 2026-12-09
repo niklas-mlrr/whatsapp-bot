@@ -176,7 +176,7 @@
                         "file_size": 8,
                         "thumbnail_path": null,
                         "media_path": "uploads/videos/<date>/<uuid>.mp4",
-                        "duration": null,
+                        "duration": 3,
                         "filename": null,
                         "message_id": "M4",
                         "sender_jid": null,

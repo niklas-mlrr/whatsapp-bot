@@ -115,6 +115,17 @@ class IngestionTest extends CharacterizationTestCase
         $this->snapshot('location');
     }
 
+    public function test_unsupported_type_is_skipped_without_retries(): void
+    {
+        $started = microtime(true);
+        $this->webhook(['from' => self::ALICE, 'sender' => self::ALICE, 'chat' => self::ALICE, 'type' => 'sticker',
+            'messageId' => 'U1', 'body' => '', 'messageTimestamp' => 1764590400])->assertOk();
+
+        // Used to fail on the type enum and sleep through three retries (1+2+4 s).
+        $this->assertLessThan(1.0, microtime(true) - $started);
+        $this->snapshot('unsupported_type');
+    }
+
     public function test_reply_links_quoted_message(): void
     {
         $this->webhook($this->text(self::ALICE, self::ALICE, 'R1', 'Frage?'))->assertOk();

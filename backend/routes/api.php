@@ -85,30 +85,12 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     // Chat management routes
     Route::post('/chats', [ChatController::class, 'store']);
     Route::prefix('chats')->group(function () {
-        // Create a new direct chat
-        Route::post('/direct', [ChatController::class, 'createDirectChat']);
-
-        // Create a new group chat
-        Route::post('/group', [ChatController::class, 'createGroupChat']);
-
         // Update chat details
         Route::put('/{chat}', [ChatController::class, 'update']);
-
-        // Add participants to a group chat
-        Route::post('/{chat}/participants', [ChatController::class, 'addParticipants']);
-
-        // Remove participants from a group chat
-        Route::delete('/{chat}/participants', [ChatController::class, 'removeParticipants']);
-
-        // Leave a chat
-        Route::post('/{chat}/leave', [ChatController::class, 'leaveChat']);
 
         // Last read message tracking
         Route::post('/{chat}/last-read', [ChatController::class, 'saveLastRead']);
         Route::get('/{chat}/last-read', [ChatController::class, 'getLastRead']);
-
-        // Mute/unmute chat
-        Route::post('/{chat}/mute', [ChatController::class, 'toggleMute']);
 
         // Mark chat as read
         Route::post('/{chat}/read', [ChatController::class, 'markAsRead']);

@@ -231,11 +231,12 @@ class WhatsAppMessageService
                     'audio' => $this->handleAudioMessage($data),
                     'document' => $this->handleDocumentMessage($data),
                     'location' => $this->handleLocationMessage($data),
-                    'contact' => $this->handleContactMessage($data),
                     'reaction' => $this->handleReactionMessage($data),
                     'poll' => $this->handlePollMessage($data),
                     'poll_update' => $this->handlePollUpdate($data),
-                    default => $this->handleUnknownMessage($data),
+                    // The receiver sends only the types above; anything else would not fit the
+                    // whatsapp_messages.type enum, so it is logged and skipped (no retry).
+                    default => $this->skipUnsupportedType($data),
                 };
 
                 // Queue WebSocket notification
@@ -415,7 +416,7 @@ class WhatsAppMessageService
             }
 
             // Generate thumbnail for the video
-            $thumbnailPath = $this->generateVideoThumbnail(storage_path('app/public/' . $filename), $filename);
+            $thumbnailPath = null; // no video thumbnails (no ffmpeg in the PHP sandbox)
 
             // Resolve reply_to_message_id if this is a reply
             $replyToMessageId = $this->resolveReplyToMessageId($data->quotedMessage);
@@ -439,7 +440,7 @@ class WhatsAppMessageService
                     'file_size' => $data->mediaSize ?? Storage::disk('public')->size($filename),
                     'thumbnail_path' => $thumbnailPath,
                     'media_path' => $filename,
-                    'duration' => $this->getVideoDuration(storage_path('app/public/' . $filename)),
+                    'duration' => $data->duration,
                     'filename' => $data->fileName,
                     'message_id' => $data->messageId,
                     'sender_jid' => $data->senderJid,
@@ -485,8 +486,8 @@ class WhatsAppMessageService
             // Resolve reply_to_message_id if this is a reply
             $replyToMessageId = $this->resolveReplyToMessageId($data->quotedMessage);
 
-            // Use duration from WhatsApp if available, otherwise try to extract with ffprobe
-            $duration = $data->duration ?? $this->getAudioDuration(storage_path('app/public/' . $filename));
+            // Duration as reported by WhatsApp (the receiver sends it)
+            $duration = $data->duration;
 
             return WhatsAppMessage::create([
                 'sender' => $data->sender,
@@ -588,6 +589,16 @@ class WhatsAppMessageService
         }
     }
 
+    private function skipUnsupportedType(WhatsAppMessageData $data): null
+    {
+        Log::channel('whatsapp')->warning('Unsupported message type skipped', [
+            'type' => $data->type,
+            'message_id' => $data->messageId,
+        ]);
+
+        return null;
+    }
+
     private function handleLocationMessage(WhatsAppMessageData $data): ?WhatsAppMessage
     {
         if (empty($data->content)) {
@@ -631,80 +642,6 @@ class WhatsAppMessageService
             ]);
             return null;
         }
-    }
-
-    private function handleContactMessage(WhatsAppMessageData $data): ?WhatsAppMessage
-    {
-        if (empty($data->content)) {
-            Log::channel('whatsapp')->error("Contact message from '{$data->sender}' missing contact data");
-            return null;
-        }
-
-        try {
-            $contactData = json_decode($data->content, true);
-            if (json_last_error() !== JSON_ERROR_NONE) {
-                throw new \Exception('Invalid contact data format');
-            }
-
-            return WhatsAppMessage::create([
-                'sender' => $data->sender,
-                'sender_id' => $data->sender_id,
-                'chat' => $data->chat,
-                'chat_id' => $data->chat_id,
-                'type' => 'contact',
-                'direction' => 'incoming',
-                'status' => 'delivered',
-                'content' => $data->content,
-                'sending_time' => $data->sending_time ?? now(),
-                'metadata' => [
-                    'name' => $contactData['name'] ?? null,
-                    'phone' => $contactData['phone'] ?? null,
-                    'email' => $contactData['email'] ?? null,
-                    'organization' => $contactData['organization'] ?? null,
-                    'title' => $contactData['title'] ?? null,
-                    'message_id' => $data->messageId,
-                    'sender_jid' => $data->senderJid,
-                    'sender_lid' => $data->senderLid,
-                ],
-            ]);
-
-        } catch (\Exception $e) {
-            Log::channel('whatsapp')->error('Error processing contact message', [
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-                'content' => $data->content,
-            ]);
-            return null;
-        }
-    }
-
-    private function handleUnknownMessage(WhatsAppMessageData $data): ?WhatsAppMessage
-    {
-        Log::channel('whatsapp')->warning("Unknown message type '{$data->type}' from '{$data->sender}'", [
-            'content' => $data->content,
-            'mimetype' => $data->mimetype,
-        ]);
-
-        return WhatsAppMessage::create([
-            'sender' => $data->sender,
-            'sender_id' => $data->sender_id ?? null,
-            'chat' => $data->chat,
-            'chat_id' => $data->chat_id ?? null,
-            'type' => 'unknown',
-            'direction' => 'incoming',
-            'status' => 'delivered',
-            'content' => $data->content ?? json_encode($data->toArray()),
-            'media' => $data->media,
-            'mimetype' => $data->mimetype,
-            'sending_time' => $data->sending_time ?? now(),
-            'metadata' => [
-                'original_type' => $data->type,
-                'content_type' => gettype($data->content),
-                'message_id' => $data->messageId,
-                'sender_jid' => $data->senderJid,
-                'sender_lid' => $data->senderLid,
-            ],
-        ]);
     }
 
     /**
@@ -755,46 +692,6 @@ class WhatsAppMessageService
     }
 
     /**
-     * Generate a thumbnail for a video
-     */
-    private function generateVideoThumbnail(string $videoPath, string $originalPath): ?string
-    {
-        try {
-            // Check if FFmpeg is available
-            if (!extension_loaded('ffmpeg')) {
-                return null;
-            }
-
-            $thumbnailDir = 'thumbnails/' . dirname($originalPath);
-            Storage::disk('public')->makeDirectory($thumbnailDir);
-            
-            $thumbnailPath = 'thumbnails/' . pathinfo($originalPath, PATHINFO_FILENAME) . '.jpg';
-            $fullThumbnailPath = storage_path('app/public/' . $thumbnailPath);
-            
-            // Use FFmpeg to capture a frame at 1 second
-            $ffmpeg = \FFMpeg\FFMpeg::create([
-                'ffmpeg.binaries'  => config('media.ffmpeg_path', '/usr/bin/ffmpeg'),
-                'ffprobe.binaries' => config('media.ffprobe_path', '/usr/bin/ffprobe'),
-                'timeout'          => 3600,
-                'ffmpeg.threads'   => 12,
-            ]);
-            
-            $video = $ffmpeg->open($videoPath);
-            $frame = $video->frame(\FFMpeg\Coordinate\TimeCode::fromSeconds(1));
-            $frame->save($fullThumbnailPath);
-            
-            return $thumbnailPath;
-            
-        } catch (\Exception $e) {
-            Log::channel('whatsapp')->error('Error generating video thumbnail', [
-                'error' => $e->getMessage(),
-                'path' => $videoPath,
-            ]);
-            return null;
-        }
-    }
-
-    /**
      * Get image dimensions
      */
     private function getImageDimensions(string $imageData): ?array
@@ -824,58 +721,6 @@ class WhatsAppMessageService
         } catch (\Exception $e) {
             Log::channel('whatsapp')->error('Error getting image dimensions', [
                 'error' => $e->getMessage(),
-            ]);
-            return null;
-        }
-    }
-
-    /**
-     * Get video duration in seconds
-     */
-    private function getVideoDuration(string $videoPath): ?int
-    {
-        try {
-            if (!extension_loaded('ffmpeg')) {
-                return null;
-            }
-            
-            $ffprobe = \FFMpeg\FFProbe::create([
-                'ffmpeg.binaries'  => config('media.ffmpeg_path', '/usr/bin/ffmpeg'),
-                'ffprobe.binaries' => config('media.ffprobe_path', '/usr/bin/ffprobe'),
-            ]);
-            
-            return (int) $ffprobe->format($videoPath)->get('duration');
-            
-        } catch (\Exception $e) {
-            Log::channel('whatsapp')->error('Error getting video duration', [
-                'error' => $e->getMessage(),
-                'path' => $videoPath,
-            ]);
-            return null;
-        }
-    }
-
-    /**
-     * Get audio duration in seconds
-     */
-    private function getAudioDuration(string $audioPath): ?int
-    {
-        try {
-            if (!extension_loaded('ffmpeg')) {
-                return null;
-            }
-            
-            $ffprobe = \FFMpeg\FFProbe::create([
-                'ffmpeg.binaries'  => config('media.ffmpeg_path', '/usr/bin/ffmpeg'),
-                'ffprobe.binaries' => config('media.ffprobe_path', '/usr/bin/ffprobe'),
-            ]);
-            
-            return (int) $ffprobe->format($audioPath)->get('duration');
-            
-        } catch (\Exception $e) {
-            Log::channel('whatsapp')->error('Error getting audio duration', [
-                'error' => $e->getMessage(),
-                'path' => $audioPath,
             ]);
             return null;
         }
@@ -1351,18 +1196,6 @@ class WhatsAppMessageService
         
         return true;
     }
-    
-    /**
-     * Extract real phone number from WhatsApp JID
-     * Handles cases like "150599471509579@lid" -> "4917646765869"
-     */
-    private function extractRealPhoneNumber(string $phone): string
-    {
-        // For now, return the original phone number
-        // TODO: Implement proper mapping from WhatsApp JID to real phone number
-        // This might require looking up in a mapping table or using WhatsApp's API
-        return $phone;
-    }
 
     
     /**
@@ -1716,44 +1549,6 @@ class WhatsAppMessageService
                 'error' => $e->getMessage(),
                 'poll_id' => $pollMessage->id,
             ]);
-        }
-    }
-    
-    /**
-     * Retry processing a failed message
-     */
-    private function retryMessageProcessing(WhatsAppMessageData $data, int $retryCount): void
-    {
-        $maxRetries = 3;
-        $delay = pow(2, $retryCount) * 5; // Exponential backoff: 10s, 20s, 40s, etc.
-        
-        if ($retryCount > $maxRetries) {
-            Log::channel('whatsapp')->error('Max retries reached for message', [
-                'sender' => $data->sender,
-                'chat' => $data->chat,
-                'type' => $data->type,
-                'retry_count' => $retryCount,
-            ]);
-            return;
-        }
-        
-        // Log the retry attempt
-        Log::channel('whatsapp')->info('Retrying message processing', [
-            'sender' => $data->sender,
-            'chat' => $data->chat,
-            'type' => $data->type,
-            'attempt' => $retryCount,
-            'next_attempt_in_seconds' => $delay,
-        ]);
-        
-        // Wait before retrying
-        sleep($delay);
-        
-        // Try processing again
-        try {
-            $this->handle($data);
-        } catch (\Exception $e) {
-            $this->retryMessageProcessing($data, $retryCount + 1);
         }
     }
 }

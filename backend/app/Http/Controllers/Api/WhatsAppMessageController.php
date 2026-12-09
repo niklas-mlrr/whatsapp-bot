@@ -311,38 +311,6 @@ class WhatsAppMessageController extends Controller
         }
     }
 
-    /**
-     * Update contact info if needed
-     */
-    private function updateContactInfoIfNeeded(Chat $chat, array $data): void
-    {
-        // Normalize contact_info_updated_at to Carbon instance if needed
-        $lastUpdated = $chat->contact_info_updated_at;
-        if (is_string($lastUpdated)) {
-            $lastUpdated = \Illuminate\Support\Carbon::parse($lastUpdated);
-        }
-
-        // Debug log the received data
-        \Log::debug('Updating contact info', [
-            'chat_id' => $chat->id,
-            'received_data' => array_keys($data),
-            'has_profile_picture' => !empty($data['senderProfilePictureUrl']),
-            'has_bio' => !empty($data['senderBio']),
-            'current_updated_at' => $lastUpdated,
-            'should_update' => !$lastUpdated || $lastUpdated->lt(now()->subDay())
-        ]);
-
-        // Skip if no contact info is provided
-        if (empty($data['senderProfilePictureUrl']) && empty($data['senderBio'])) {
-            \Log::debug('No contact info provided to update');
-            return;
-        }
-
-        // This method is now deprecated - contact info is handled in the store method
-        // by creating/updating contacts table entries
-        \Log::debug('Contact info update called (deprecated - now handled via contacts table)');
-    }
-
     // POST /api/messages
     public function store(Request $request): JsonResponse
     {

@@ -154,23 +154,6 @@ class ChatController extends Controller
             ], 500);
         }
     }
-    
-    /**
-     * Placeholder methods for other chat operations
-     */
-    public function createDirectChat(Request $request)
-    {
-        return response()->json([
-            'message' => 'Feature temporarily disabled',
-        ], 501);
-    }
-
-    public function createGroupChat(Request $request)
-    {
-        return response()->json([
-            'message' => 'Feature temporarily disabled',
-        ], 501);
-    }
 
     public function update(Request $request, Chat $chat)
     {
@@ -217,34 +200,6 @@ class ChatController extends Controller
                 'trace' => config('app.debug') ? $e->getTraceAsString() : null
             ], 500);
         }
-    }
-
-    public function addParticipants(Request $request, $chatId)
-    {
-        return response()->json([
-            'message' => 'Feature temporarily disabled',
-        ], 501);
-    }
-
-    public function removeParticipants(Request $request, $chatId)
-    {
-        return response()->json([
-            'message' => 'Feature temporarily disabled',
-        ], 501);
-    }
-
-    public function leaveChat($chatId)
-    {
-        return response()->json([
-            'message' => 'Feature temporarily disabled',
-        ], 501);
-    }
-
-    public function toggleMute(Request $request, $chatId)
-    {
-        return response()->json([
-            'message' => 'Feature temporarily disabled',
-        ], 501);
     }
 
     public function markAsRead($chatId)
