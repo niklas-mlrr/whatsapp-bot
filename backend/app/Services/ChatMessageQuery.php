@@ -115,6 +115,23 @@ class ChatMessageQuery
         return $this->format($rows, $currentUserId);
     }
 
+    /**
+     * {latitude, longitude, name, address} for location messages (MessageItem.vue).
+     */
+    public static function location(?string $type, array $metadata): ?array
+    {
+        if ($type !== 'location' || !isset($metadata['latitude'], $metadata['longitude'])) {
+            return null;
+        }
+
+        return [
+            'latitude' => $metadata['latitude'],
+            'longitude' => $metadata['longitude'],
+            'name' => $metadata['name'] ?? null,
+            'address' => $metadata['address'] ?? null,
+        ];
+    }
+
     private function format(array $rows, int|string $currentUserId): array
     {
         $messageIds = array_values(array_unique(array_map(fn ($row) => (int) $row->id, $rows)));
@@ -331,6 +348,7 @@ class ChatMessageQuery
             'filename' => $filename,
             'size' => $fileSize,
             'metadata' => $metadata,
+            'location' => self::location($m->type, $metadata),
             'reactions' => $reactions,
             'reaction_users' => $reactionUsers,
             'reply_to_message_id' => $m->reply_to_message_id ?? null,

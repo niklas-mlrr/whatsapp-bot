@@ -33,7 +33,9 @@ class WhatsAppMessageData
         // Poll data (optional)
         public ?array $pollData = null,
         // Poll update data
-        public ?string $pollMessageId = null
+        public ?string $pollMessageId = null,
+        // Location: latitude, longitude, name, address, url
+        public ?array $location = null
     ) {
     }
 
@@ -87,7 +89,14 @@ class WhatsAppMessageData
             senderProfilePictureUrl: $validated['senderProfilePictureUrl'] ?? null,
             senderBio: $validated['senderBio'] ?? null,
             pollData: $validated['pollData'] ?? null,
-            pollMessageId: $validated['pollMessageId'] ?? null
+            pollMessageId: $validated['pollMessageId'] ?? null,
+            location: isset($validated['latitude'], $validated['longitude']) ? [
+                'latitude' => (float) $validated['latitude'],
+                'longitude' => (float) $validated['longitude'],
+                'name' => $validated['name'] ?? null,
+                'address' => $validated['address'] ?? null,
+                'url' => $validated['url'] ?? null,
+            ] : null
         );
     }
 }

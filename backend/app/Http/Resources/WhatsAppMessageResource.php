@@ -86,6 +86,7 @@ class WhatsAppMessageResource extends JsonResource
             'type' => $isDeleted ? 'deleted' : $this->type,
             'content' => $isDeleted ? '[Gelöschte Nachricht]' : $this->content,
             'mimetype' => $mimetype,
+            'location' => \App\Services\ChatMessageQuery::location($this->type, $metadata),
             'sending_time' => $this->sending_time?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),

@@ -603,49 +603,42 @@ class WhatsAppMessageService
         return null;
     }
 
+    /**
+     * The receiver sends the coordinates as separate fields (WhatsAppMessageData::$location) and
+     * the place name as body. Stored in metadata; listed as "location" for the dashboard.
+     */
     private function handleLocationMessage(WhatsAppMessageData $data): ?WhatsAppMessage
     {
-        if (empty($data->content)) {
-            Log::channel('whatsapp')->error("Location message from '{$data->sender}' missing location data");
+        $location = $data->location;
+        if (!$location) {
+            Log::channel('whatsapp')->error("Location message from '{$data->sender}' without coordinates", [
+                'message_id' => $data->messageId,
+            ]);
+
             return null;
         }
 
-        try {
-            $locationData = json_decode($data->content, true);
-            if (json_last_error() !== JSON_ERROR_NONE) {
-                throw new \Exception('Invalid location data format');
-            }
-
-            return WhatsAppMessage::create([
-                'sender' => $data->sender,
-                'sender_id' => $data->sender_id,
-                'chat' => $data->chat,
-                'chat_id' => $data->chat_id,
-                'type' => 'location',
-                'direction' => 'incoming',
-                'status' => 'delivered',
-                'content' => $data->content,
-                'sending_time' => $data->sending_time ?? now(),
-                'metadata' => [
-                    'latitude' => $locationData['latitude'] ?? null,
-                    'longitude' => $locationData['longitude'] ?? null,
-                    'name' => $locationData['name'] ?? null,
-                    'address' => $locationData['address'] ?? null,
-                    'url' => $locationData['url'] ?? null,
-                    'message_id' => $data->messageId,
-                    'sender_jid' => $data->senderJid,
-                    'sender_lid' => $data->senderLid,
-                ],
-            ]);
-
-        } catch (\Exception $e) {
-            Log::channel('whatsapp')->error('Error processing location message', [
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-                'content' => $data->content,
-            ]);
-            return null;
-        }
+        return WhatsAppMessage::create([
+            'sender' => $data->sender,
+            'sender_id' => $data->sender_id,
+            'chat' => $data->chat,
+            'chat_id' => $data->chat_id,
+            'type' => 'location',
+            'direction' => 'incoming',
+            'status' => 'delivered',
+            'content' => $data->content ?: ($location['name'] ?? ''),
+            'sending_time' => $data->sending_time ?? now(),
+            'metadata' => [
+                'latitude' => $location['latitude'],
+                'longitude' => $location['longitude'],
+                'name' => $location['name'],
+                'address' => $location['address'],
+                'url' => $location['url'],
+                'message_id' => $data->messageId,
+                'sender_jid' => $data->senderJid,
+                'sender_lid' => $data->senderLid,
+            ],
+        ]);
     }
 
     /**

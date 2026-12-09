@@ -28,6 +28,7 @@
                     "sender_jid": null,
                     "sender_lid": null
                 },
+                "location": null,
                 "reactions": null,
                 "reaction_users": null,
                 "reply_to_message_id": null,
@@ -69,6 +70,7 @@
                     "sender_jid": null,
                     "sender_lid": null
                 },
+                "location": null,
                 "reactions": null,
                 "reaction_users": null,
                 "reply_to_message_id": null,
@@ -103,6 +105,7 @@
                     "sending_time": "2026-12-01 12:02:00",
                     "message_id": "OUT1"
                 },
+                "location": null,
                 "reactions": {
                     "2": "👍"
                 },
@@ -161,6 +164,7 @@
                     "original_content": "Wann?",
                     "message_id": "A4"
                 },
+                "location": null,
                 "reactions": null,
                 "reaction_users": null,
                 "reply_to_message_id": null,
@@ -202,6 +206,7 @@
                     "sender_jid": null,
                     "sender_lid": null
                 },
+                "location": null,
                 "reactions": null,
                 "reaction_users": null,
                 "reply_to_message_id": null,
@@ -237,6 +242,7 @@
                     "sender_jid": null,
                     "sender_lid": null
                 },
+                "location": null,
                 "reactions": null,
                 "reaction_users": null,
                 "reply_to_message_id": 1,
@@ -283,6 +289,7 @@
                     "sender_jid": null,
                     "sender_lid": null
                 },
+                "location": null,
                 "reactions": null,
                 "reaction_users": null,
                 "reply_to_message_id": null,
@@ -318,6 +325,7 @@
                     "sender_jid": null,
                     "sender_lid": null
                 },
+                "location": null,
                 "reactions": null,
                 "reaction_users": null,
                 "reply_to_message_id": 1,
@@ -370,6 +378,7 @@
                     "sender_jid": null,
                     "sender_lid": null
                 },
+                "location": null,
                 "reactions": null,
                 "reaction_users": null,
                 "reply_to_message_id": null,
@@ -404,6 +413,7 @@
                     "sending_time": "2026-12-01 12:02:00",
                     "message_id": "OUT1"
                 },
+                "location": null,
                 "reactions": {
                     "2": "👍"
                 },

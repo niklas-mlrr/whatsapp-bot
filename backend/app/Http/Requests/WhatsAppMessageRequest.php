@@ -71,6 +71,12 @@ class WhatsAppMessageRequest extends FormRequest
             'pollData.pollType' => ['nullable', 'string', 'in:POLL'],
             'pollData.pollContentType' => ['nullable', 'string', 'in:TEXT'],
             'pollData.selectableOptionsCount' => ['nullable', 'integer', 'min:0'],
+            // Location (receiver handleLocationMessage: body is the place name)
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'name' => ['nullable', 'string', 'max:255'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'url' => ['nullable', 'string', 'max:1000'],
             // Poll update data
             'pollMessageId' => ['nullable', 'string'],
             'selectedOptionIndex' => ['nullable', 'integer'],
