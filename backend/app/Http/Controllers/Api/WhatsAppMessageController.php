@@ -10,9 +10,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Http\Resources\WhatsAppMessageResource;
 use App\Services\ContactResolver;
+use App\Services\PollService;
+use App\Services\ReceiverClient;
 use App\Support\MimeTypes;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class WhatsAppMessageController extends Controller
@@ -119,13 +120,11 @@ class WhatsAppMessageController extends Controller
             // Send delete request to WhatsApp (delete for everyone)
             if ($whatsappMessageId) {
                 try {
-                    $http = $this->getReceiverHttpClient();
-                    $receiverUrl = $this->getReceiverUrl();
 
                     // Get chat JID from message metadata
                     $chatJid = $message->metadata['chat'] ?? null;
 
-                    $response = $http->post("{$receiverUrl}/delete-message", [
+                    $response = app(ReceiverClient::class)->post('delete-message', [
                         'messageId' => $whatsappMessageId,
                         'chatJid' => $chatJid,
                         'forEveryone' => true
@@ -194,13 +193,11 @@ class WhatsAppMessageController extends Controller
             // Send edit request to WhatsApp
             if ($whatsappMessageId) {
                 try {
-                    $http = $this->getReceiverHttpClient();
-                    $receiverUrl = $this->getReceiverUrl();
 
                     // Get chat JID from message metadata
                     $chatJid = $message->metadata['chat'] ?? null;
 
-                    $response = $http->post("{$receiverUrl}/edit-message", [
+                    $response = app(ReceiverClient::class)->post('edit-message', [
                         'messageId' => $whatsappMessageId,
                         'chatJid' => $chatJid,
                         'newContent' => $validated['content']
@@ -246,7 +243,7 @@ class WhatsAppMessageController extends Controller
     }
 
     // POST /api/messages
-    public function store(Request $request, ContactResolver $contacts): JsonResponse
+    public function store(Request $request, ContactResolver $contacts, ReceiverClient $receiver): JsonResponse
     {
         $data = $request->validate([
             'sender' => 'required|string',
@@ -495,13 +492,7 @@ class WhatsAppMessageController extends Controller
             
             $metadata['poll_data'] = $data['pollData'];
             
-            // Initialize vote counts for each option
-            $voteCounts = [];
-            $options = $data['pollData']['options'] ?? [];
-            foreach ($options as $index => $option) {
-                $voteCounts[strval($index)] = 0;
-            }
-            $metadata['poll_vote_counts'] = $voteCounts;
+            $metadata['poll_vote_counts'] = PollService::initialVoteCounts($data['pollData']);
         }
         
         \Log::info('Message metadata prepared', [
@@ -512,7 +503,7 @@ class WhatsAppMessageController extends Controller
 
         // Send to receiver
         try {
-            $receiverUrl = $this->getReceiverUrl();
+            $receiverUrl = $receiver->url();
 
             if (empty($receiverUrl)) {
                 \Log::error('Receiver URL is not configured.');
@@ -617,21 +608,7 @@ class WhatsAppMessageController extends Controller
 
             \Log::info('Sending payload to receiver', $this->redactMediaForLog($sendPayload));
             
-            // Build HTTP client, allow insecure TLS if explicitly enabled for self-signed certs
-            $http = Http::timeout(30)
-                ->withHeaders([
-                    'Accept' => 'application/json',
-                    'Content-Type' => 'application/json',
-                    'X-API-Key' => config('app.receiver_api_key', ''),
-                ]);
-
-            $isHttps = str_starts_with(strtolower($receiverUrl), 'https://');
-            $allowInsecure = (bool) env('RECEIVER_TLS_INSECURE', false);
-            if ($isHttps && $allowInsecure) {
-                $http = $http->withoutVerifying();
-            }
-
-            $response = $http->post("{$receiverUrl}/send-message", $sendPayload);
+            $response = $receiver->post('send-message', $sendPayload, 30);
             
             if (!$response->successful()) {
                 $errorResponse = [
@@ -924,148 +901,22 @@ class WhatsAppMessageController extends Controller
      * 
      * POST /api/messages/{message}/vote
      */
-    public function vote(Request $request, WhatsAppMessage $message): JsonResponse
+    public function vote(Request $request, WhatsAppMessage $message, PollService $polls): JsonResponse
     {
-        // Validate this is a poll message
         if ($message->type !== 'poll') {
-            return response()->json([
-                'error' => 'This message is not a poll'
-            ], 400);
+            return response()->json(['error' => 'This message is not a poll'], 400);
         }
-        
-        // Validate the vote
+
         $validated = $request->validate([
             'option_index' => 'required|integer|min:0',
         ]);
-        
-        $optionIndex = $validated['option_index'];
-        $user = $request->user();
-        
-        // Get poll data to validate option index
-        $pollData = $message->metadata['poll_data'] ?? [];
-        $options = $pollData['options'] ?? [];
-        
-        if ($optionIndex >= count($options)) {
-            return response()->json([
-                'error' => 'Invalid option index'
-            ], 400);
-        }
-        
-        // Get existing vote counts or initialize
-        $voteCounts = $message->metadata['poll_vote_counts'] ?? [];
-        
-        // Handle both array and object formats
-        if (is_array($voteCounts) && array_keys($voteCounts) === range(0, count($voteCounts) - 1)) {
-            // Convert array to object with numeric keys
-            $result = [];
-            foreach ($voteCounts as $index => $count) {
-                $result[strval($index)] = $count ?: 0;
-            }
-            $voteCounts = $result;
-        }
-        
-        // Initialize missing vote counts
-        foreach ($options as $index => $option) {
-            if (!isset($voteCounts[strval($index)])) {
-                $voteCounts[strval($index)] = 0;
-            }
-        }
-        
-        // Check if user already voted
-        $existingVote = \App\Models\PollVote::where('message_id', $message->id)
-            ->where('user_id', $user->id)
-            ->first();
-        
-        if ($existingVote) {
-            // User is changing their vote
-            $oldIndex = $existingVote->option_index;
-            
-            // Decrement old vote count
-            if (isset($voteCounts[strval($oldIndex)]) && $voteCounts[strval($oldIndex)] > 0) {
-                $voteCounts[strval($oldIndex)]--;
-            }
-            
-            // Update the vote
-            $existingVote->update([
-                'option_index' => $optionIndex,
-                'voted_at' => now(),
-            ]);
-        } else {
-            // New vote
-            \App\Models\PollVote::create([
-                'message_id' => $message->id,
-                'user_id' => $user->id,
-                'option_index' => $optionIndex,
-                'voted_at' => now(),
-            ]);
-        }
-        
-        // Increment new vote count
-        if (!isset($voteCounts[strval($optionIndex)])) {
-            $voteCounts[strval($optionIndex)] = 0;
-        }
-        $voteCounts[strval($optionIndex)]++;
-        
-        // Update message metadata with new vote counts
-        $metadata = $message->metadata;
-        $metadata['poll_vote_counts'] = $voteCounts;
-        $message->update(['metadata' => $metadata]);
-        
-        // Reload the message with poll votes relationship
-        $message->load('pollVotes');
-        
-        // Broadcast the vote update via WebSocket service
-        try {
-            $websocketService = app(\App\Services\WebSocketService::class);
-            $websocketService->messageUpdated($message);
-        } catch (\Exception $e) {
-            \Log::error('Failed to broadcast poll vote update via WebSocket', [
-                'error' => $e->getMessage(),
-            ]);
-        }
-        
-        // Send the vote to WhatsApp via receiver
-        try {
-            $chatJid = $message->chat->metadata['whatsapp_id'] ?? $message->chat;
-            $pollMessageId = $message->metadata['message_id'] ?? null;
 
-            if ($chatJid && $pollMessageId) {
-                $http = $this->getReceiverHttpClient();
-                $receiverUrl = $this->getReceiverUrl();
-
-                $response = $http->post("{$receiverUrl}/send-poll-vote", [
-                    'chatJid' => $chatJid,
-                    'pollMessageId' => $pollMessageId,
-                    'selectedOptions' => [$optionIndex], // Array of selected option indices
-                ]);
-
-                if ($response->successful()) {
-                    \Log::info('Poll vote sent to WhatsApp successfully', [
-                        'message_id' => $message->id,
-                        'option_index' => $optionIndex,
-                    ]);
-                } else {
-                    \Log::warning('Failed to send poll vote to WhatsApp', [
-                        'message_id' => $message->id,
-                        'status' => $response->status(),
-                        'response' => $response->body(),
-                    ]);
-                }
-            } else {
-                \Log::warning('Cannot send poll vote to WhatsApp: missing chat JID or poll message ID', [
-                    'message_id' => $message->id,
-                    'has_chat_jid' => !empty($chatJid),
-                    'has_poll_message_id' => !empty($pollMessageId),
-                ]);
-            }
-        } catch (\Exception $e) {
-            \Log::error('Error sending poll vote to WhatsApp', [
-                'error' => $e->getMessage(),
-                'message_id' => $message->id,
-            ]);
-            // Don't fail the request if WhatsApp sending fails
+        if ($validated['option_index'] >= count($message->metadata['poll_data']['options'] ?? [])) {
+            return response()->json(['error' => 'Invalid option index'], 400);
         }
-        
+
+        $polls->recordDashboardVote($message, $request->user(), $validated['option_index']);
+
         return response()->json([
             'status' => 'success',
             'message' => 'Vote recorded',
@@ -1092,34 +943,5 @@ class WhatsAppMessageController extends Controller
         }
 
         return $payload;
-    }
-
-    private function getReceiverHttpClient(): \Illuminate\Http\Client\PendingRequest
-    {
-        $http = Http::timeout(10)
-            ->withHeaders([
-                'Accept' => 'application/json',
-                'Content-Type' => 'application/json',
-                'X-API-Key' => config('app.receiver_api_key', ''),
-            ]);
-
-        // Allow insecure TLS for self-signed certs in development
-        $receiverUrl = $this->getReceiverUrl();
-        $isHttps = str_starts_with(strtolower($receiverUrl), 'https://');
-        $allowInsecure = (bool) env('RECEIVER_TLS_INSECURE', false);
-
-        if ($isHttps && $allowInsecure) {
-            $http = $http->withoutVerifying();
-        }
-
-        return $http;
-    }
-
-    /**
-     * Get the configured receiver URL (trimmed of trailing slashes).
-     */
-    private function getReceiverUrl(): string
-    {
-        return rtrim(config('app.receiver_url', env('RECEIVER_URL', 'http://127.0.0.1:3000')), '/');
     }
 }

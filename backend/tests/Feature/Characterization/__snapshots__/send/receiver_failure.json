@@ -22,7 +22,8 @@
                 "content": "geht nicht",
                 "media": null,
                 "mimetype": null
-            }
+            },
+            "api_key": "receiver-key"
         }
     ],
     "db": {

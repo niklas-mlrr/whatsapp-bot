@@ -139,7 +139,8 @@
                 "mimetype": "image/png",
                 "filename": "foto.png",
                 "size": 70
-            }
+            },
+            "api_key": "receiver-key"
         },
         {
             "method": "POST",
@@ -152,7 +153,8 @@
                 "mimetype": "application/pdf",
                 "filename": "blatt.pdf",
                 "size": 13
-            }
+            },
+            "api_key": "receiver-key"
         }
     ],
     "db": {

@@ -158,7 +158,8 @@
                         }
                     ]
                 }
-            }
+            },
+            "api_key": "receiver-key"
         },
         {
             "method": "POST",
@@ -169,7 +170,8 @@
                 "selectedOptions": [
                     1
                 ]
-            }
+            },
+            "api_key": "receiver-key"
         },
         {
             "method": "POST",
@@ -180,7 +182,8 @@
                 "selectedOptions": [
                     0
                 ]
-            }
+            },
+            "api_key": "receiver-key"
         }
     ],
     "db": {

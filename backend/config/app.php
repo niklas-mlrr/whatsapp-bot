@@ -137,6 +137,8 @@ return [
     'webhook_secret' => env('WEBHOOK_SECRET'),
     'receiver_api_key' => env('RECEIVER_API_KEY'),
     'receiver_url' => env('RECEIVER_URL', 'http://127.0.0.1:3000'),
+    // skip TLS verification for an https receiver with a self-signed certificate (development)
+    'receiver_tls_insecure' => (bool) env('RECEIVER_TLS_INSECURE', false),
 
     /*
     |--------------------------------------------------------------------------

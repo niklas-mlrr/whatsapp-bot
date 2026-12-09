@@ -1,0 +1,63 @@
+{
+    "responses": {
+        "react_group": {
+            "status": "success",
+            "message": "Reaction added",
+            "data": {
+                "message_id": 1,
+                "reactions": {
+                    "1": "👍"
+                }
+            }
+        },
+        "delete_chat": {
+            "success": true,
+            "message": "Chat deleted successfully"
+        }
+    },
+    "receiver": [
+        {
+            "method": "POST",
+            "url": "<receiver>/send-reaction",
+            "body": {
+                "chat": "120363000000000001@g.us",
+                "messageId": "G1",
+                "emoji": "👍",
+                "fromMe": false,
+                "participant": "491701111111@s.whatsapp.net"
+            },
+            "api_key": "receiver-key"
+        },
+        {
+            "method": "POST",
+            "url": "<receiver>/leave-group",
+            "body": {
+                "groupJid": "120363000000000001@g.us"
+            },
+            "api_key": "receiver-key"
+        }
+    ],
+    "db": {
+        "users": [
+            {
+                "id": 1,
+                "name": "Admin",
+                "password": "<unstable>",
+                "phone": "491709999999",
+                "remember_token": "<unstable>",
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "profile_picture_url": null,
+                "bio": null,
+                "status": "offline",
+                "last_seen_at": null
+            }
+        ],
+        "chats": [],
+        "chat_user": [],
+        "contacts": [],
+        "whatsapp_messages": [],
+        "poll_votes": [],
+        "lid_mappings": []
+    }
+}

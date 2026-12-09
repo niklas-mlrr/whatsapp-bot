@@ -1,0 +1,347 @@
+{
+    "responses": {
+        "edit": {
+            "status": "success",
+            "message": "Message edited successfully",
+            "data": {
+                "id": 1,
+                "sender_id": 1,
+                "sender": "me",
+                "sender_name": "Admin",
+                "chat_id": 1,
+                "chat": "491701111111@s.whatsapp.net",
+                "type": "text",
+                "content": "eins (bearbeitet)",
+                "mimetype": null,
+                "sending_time": "2026-12-01T12:00:00+01:00",
+                "created_at": "2026-12-01T12:00:00+01:00",
+                "updated_at": "2026-12-01T12:00:00+01:00",
+                "deleted_at": null,
+                "direction": "outgoing",
+                "status": "delivered",
+                "delivered_at": null,
+                "read_at": null,
+                "read_by": [],
+                "is_read": false,
+                "is_from_me": true,
+                "filename": null,
+                "size": null,
+                "reactions": [],
+                "metadata": {
+                    "sender": "me",
+                    "chat": "491701111111@s.whatsapp.net",
+                    "sending_time": "2026-12-01 12:00:00",
+                    "message_id": "OUT1"
+                },
+                "reply_to_message_id": null,
+                "quoted_message": null,
+                "sender_info": {
+                    "id": 1,
+                    "name": "Admin",
+                    "avatar": "https://ui-avatars.com/api/?name=Admin&background=random&color=fff",
+                    "phone": "491709999999"
+                }
+            }
+        },
+        "delete": {
+            "status": "success",
+            "message": "Message deleted for everyone"
+        },
+        "react_own": {
+            "status": "success",
+            "message": "Reaction added",
+            "data": {
+                "message_id": 1,
+                "reactions": {
+                    "1": "👍"
+                }
+            }
+        },
+        "react_incoming": {
+            "status": "success",
+            "message": "Reaction added",
+            "data": {
+                "message_id": 3,
+                "reactions": {
+                    "1": "❤️"
+                }
+            }
+        },
+        "unreact": {
+            "status": "success",
+            "message": "Reaction removed",
+            "data": {
+                "message_id": 3,
+                "reactions": []
+            }
+        }
+    },
+    "receiver": [
+        {
+            "method": "POST",
+            "url": "<receiver>/send-message",
+            "body": {
+                "chat": "491701111111@s.whatsapp.net",
+                "type": "text",
+                "content": "eins",
+                "media": null,
+                "mimetype": null
+            },
+            "api_key": "receiver-key"
+        },
+        {
+            "method": "POST",
+            "url": "<receiver>/send-message",
+            "body": {
+                "chat": "491701111111@s.whatsapp.net",
+                "type": "text",
+                "content": "zwei",
+                "media": null,
+                "mimetype": null
+            },
+            "api_key": "receiver-key"
+        },
+        {
+            "method": "POST",
+            "url": "<receiver>/edit-message",
+            "body": {
+                "messageId": "OUT1",
+                "chatJid": "491701111111@s.whatsapp.net",
+                "newContent": "eins (bearbeitet)"
+            },
+            "api_key": "receiver-key"
+        },
+        {
+            "method": "POST",
+            "url": "<receiver>/delete-message",
+            "body": {
+                "messageId": "OUT2",
+                "chatJid": "491701111111@s.whatsapp.net",
+                "forEveryone": true
+            },
+            "api_key": "receiver-key"
+        },
+        {
+            "method": "POST",
+            "url": "<receiver>/send-reaction",
+            "body": {
+                "chat": "491701111111@s.whatsapp.net",
+                "messageId": "OUT1",
+                "emoji": "👍",
+                "fromMe": true
+            },
+            "api_key": "receiver-key"
+        },
+        {
+            "method": "POST",
+            "url": "<receiver>/send-reaction",
+            "body": {
+                "chat": "491701111111@s.whatsapp.net",
+                "messageId": "IN1",
+                "emoji": "❤️",
+                "fromMe": false
+            },
+            "api_key": "receiver-key"
+        },
+        {
+            "method": "POST",
+            "url": "<receiver>/send-reaction",
+            "body": {
+                "chat": "491701111111@s.whatsapp.net",
+                "messageId": "IN1",
+                "emoji": "",
+                "fromMe": false
+            },
+            "api_key": "receiver-key"
+        }
+    ],
+    "db": {
+        "users": [
+            {
+                "id": 1,
+                "name": "Admin",
+                "password": "<unstable>",
+                "phone": "491709999999",
+                "remember_token": "<unstable>",
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "profile_picture_url": null,
+                "bio": null,
+                "status": "offline",
+                "last_seen_at": null
+            },
+            {
+                "id": 2,
+                "name": "WhatsApp User",
+                "password": "<unstable>",
+                "phone": "491701111111@s.whatsapp.net",
+                "remember_token": null,
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "profile_picture_url": null,
+                "bio": null,
+                "status": "offline",
+                "last_seen_at": "2026-12-01 12:00:00"
+            }
+        ],
+        "chats": [
+            {
+                "id": 1,
+                "name": "+491701111111",
+                "type": "private",
+                "last_message_id": 3,
+                "unread_count": 1,
+                "participants": {
+                    "<json>": [
+                        "491701111111@s.whatsapp.net",
+                        "me"
+                    ]
+                },
+                "metadata": {
+                    "<json>": {
+                        "whatsapp_id": "491701111111@s.whatsapp.net",
+                        "created_by": 1
+                    }
+                },
+                "is_group": 0,
+                "created_by": 1,
+                "is_archived": 0,
+                "is_muted": 0,
+                "last_message_at": "2026-12-01 12:00:00",
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "pending_approval": 0
+            }
+        ],
+        "chat_user": [
+            {
+                "id": 1,
+                "chat_id": 1,
+                "user_id": 1,
+                "role": "member",
+                "joined_at": "<unstable>",
+                "left_at": null,
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "whatsapp_id": null
+            },
+            {
+                "id": 2,
+                "chat_id": 1,
+                "user_id": 2,
+                "role": "member",
+                "joined_at": "<unstable>",
+                "left_at": null,
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "whatsapp_id": null
+            }
+        ],
+        "contacts": [
+            {
+                "id": 1,
+                "user_id": 1,
+                "name": "Unbekannter Benutzer 1",
+                "phone": "me",
+                "profile_picture_url": null,
+                "bio": null,
+                "metadata": null,
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00"
+            }
+        ],
+        "whatsapp_messages": [
+            {
+                "id": 1,
+                "chat_id": 1,
+                "sender_id": 1,
+                "content": "eins (bearbeitet)",
+                "type": "text",
+                "media_url": null,
+                "media_type": null,
+                "media_size": null,
+                "status": "delivered",
+                "read_at": null,
+                "metadata": {
+                    "<json>": {
+                        "sender": "me",
+                        "chat": "491701111111@s.whatsapp.net",
+                        "sending_time": "2026-12-01 12:00:00",
+                        "message_id": "OUT1"
+                    }
+                },
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "reactions": {
+                    "<json>": {
+                        "1": "👍"
+                    }
+                },
+                "reply_to_message_id": null,
+                "edited_at": "2026-12-01 12:00:00",
+                "deleted_at": null,
+                "delivered_at": null,
+                "read_by": null
+            },
+            {
+                "id": 2,
+                "chat_id": 1,
+                "sender_id": 1,
+                "content": "zwei",
+                "type": "text",
+                "media_url": null,
+                "media_type": null,
+                "media_size": null,
+                "status": "delivered",
+                "read_at": null,
+                "metadata": {
+                    "<json>": {
+                        "sender": "me",
+                        "chat": "491701111111@s.whatsapp.net",
+                        "sending_time": "2026-12-01 12:00:00",
+                        "message_id": "OUT2"
+                    }
+                },
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "reactions": null,
+                "reply_to_message_id": null,
+                "edited_at": null,
+                "deleted_at": "2026-12-01 12:00:00",
+                "delivered_at": null,
+                "read_by": null
+            },
+            {
+                "id": 3,
+                "chat_id": 1,
+                "sender_id": 2,
+                "content": "von Alice",
+                "type": "text",
+                "media_url": null,
+                "media_type": null,
+                "media_size": null,
+                "status": "delivered",
+                "read_at": null,
+                "metadata": {
+                    "<json>": {
+                        "original_content": "von Alice",
+                        "content_length": 9,
+                        "message_id": "IN1",
+                        "sender_jid": null,
+                        "sender_lid": null
+                    }
+                },
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "reactions": null,
+                "reply_to_message_id": null,
+                "edited_at": null,
+                "deleted_at": null,
+                "delivered_at": null,
+                "read_by": null
+            }
+        ],
+        "poll_votes": [],
+        "lid_mappings": []
+    }
+}

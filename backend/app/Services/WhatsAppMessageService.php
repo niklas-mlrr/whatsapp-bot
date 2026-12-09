@@ -18,7 +18,11 @@ class WhatsAppMessageService
 {
     protected WebSocketService $webSocketService;
 
-    public function __construct(WebSocketService $webSocketService, private readonly ContactResolver $contacts)
+    public function __construct(
+        WebSocketService $webSocketService,
+        private readonly ContactResolver $contacts,
+        private readonly PollService $polls,
+    )
     {
         $this->webSocketService = $webSocketService;
     }
@@ -233,7 +237,7 @@ class WhatsAppMessageService
                     'location' => $this->handleLocationMessage($data),
                     'reaction' => $this->handleReactionMessage($data),
                     'poll' => $this->handlePollMessage($data),
-                    'poll_update' => $this->handlePollUpdate($data),
+                    'poll_update' => $this->polls->handleUpdateFromWhatsApp($data),
                     // The receiver sends only the types above; anything else would not fit the
                     // whatsapp_messages.type enum, so it is logged and skipped (no retry).
                     default => $this->skipUnsupportedType($data),
@@ -1071,12 +1075,7 @@ class WhatsAppMessageService
         // Resolve reply_to_message_id if this is a reply
         $replyToMessageId = $this->resolveReplyToMessageId($data->quotedMessage);
 
-        // Initialize vote counts for each option as an object
-        $voteCounts = [];
-        $options = $data->pollData['options'] ?? [];
-        foreach ($options as $index => $option) {
-            $voteCounts[strval($index)] = 0;
-        }
+        $voteCounts = PollService::initialVoteCounts($data->pollData);
 
         return WhatsAppMessage::create([
             'sender' => $data->sender,
@@ -1096,204 +1095,5 @@ class WhatsAppMessageService
                 'message_id' => $data->messageId,
             ],
         ]);
-    }
-    
-    /**
-     * Handles poll update messages (when someone votes via WhatsApp).
-     */
-    private function handlePollUpdate(WhatsAppMessageData $data): ?WhatsAppMessage
-    {
-        Log::channel('whatsapp')->info("Poll update received", [
-            'poll_message_id' => $data->pollMessageId,
-            'sender' => $data->sender,
-        ]);
-        
-        // Find the poll message by WhatsApp message ID
-        $pollMessage = null;
-        
-        if ($data->pollMessageId) {
-            $pollMessage = WhatsAppMessage::where('metadata->message_id', $data->pollMessageId)
-                ->first();
-        }
-        
-        // If pollMessageId is null or poll not found, try to find the most recent poll in this chat
-        if (!$pollMessage || $pollMessage->type !== 'poll') {
-            Log::channel('whatsapp')->warning('Poll not found for update, trying to find recent poll', [
-                'poll_message_id' => $data->pollMessageId,
-                'chat' => $data->chat,
-            ]);
-            
-            // Find the most recent poll message in this chat
-            $pollMessage = WhatsAppMessage::where('chat_id', $data->chat_id)
-                ->where('type', 'poll')
-                ->orderBy('created_at', 'desc')
-                ->first();
-        }
-        
-        if (!$pollMessage || $pollMessage->type !== 'poll') {
-            Log::channel('whatsapp')->warning('No poll found for update', [
-                'poll_message_id' => $data->pollMessageId,
-                'chat_id' => $data->chat_id,
-            ]);
-            return null;
-        }
-        
-        // Note: WhatsApp poll updates are encrypted, so we can't decode which option was selected
-        // We need to fetch the poll votes from WhatsApp to get the updated vote counts
-        
-        Log::channel('whatsapp')->debug('Poll vote received via WhatsApp', [
-            'poll_id' => $pollMessage->id,
-            'voter' => $data->sender,
-        ]);
-        
-        // Fetch updated poll votes from WhatsApp via receiver
-        // The receiver uses Baileys' getAggregateVotesInPollMessage to decrypt and aggregate votes
-        try {
-            $chatJid = $pollMessage->chat->metadata['whatsapp_id'] ?? $pollMessage->chat;
-            $pollMessageId = $pollMessage->metadata['message_id'] ?? null;
-            
-            if ($chatJid && $pollMessageId) {
-                $receiverUrl = config('app.receiver_url', env('RECEIVER_URL', 'http://127.0.0.1:3000'));
-                $receiverUrl = rtrim($receiverUrl, '/');
-                
-                $http = \Illuminate\Support\Facades\Http::timeout(10)
-                    ->withHeaders([
-                        'Content-Type' => 'application/json',
-                        'Accept' => 'application/json',
-                        'X-API-Key' => config('app.receiver_api_key', ''),
-                    ]);
-                
-                $isHttps = str_starts_with(strtolower($receiverUrl), 'https://');
-                $allowInsecure = (bool) env('RECEIVER_TLS_INSECURE', false);
-                if ($isHttps && $allowInsecure) {
-                    $http = $http->withoutVerifying();
-                }
-                
-                $response = $http->post("{$receiverUrl}/get-poll-votes", [
-                    'chatJid' => $chatJid,
-                    'pollMessageId' => $pollMessageId,
-                ]);
-                
-                if ($response->successful()) {
-                    $votes = $response->json()['votes'] ?? [];
-                    
-                    Log::channel('whatsapp')->info('Fetched poll votes from WhatsApp', [
-                        'poll_id' => $pollMessage->id,
-                        'vote_count' => count($votes),
-                    ]);
-                    
-                    // Update vote counts based on fetched votes
-                    $this->updatePollVoteCounts($pollMessage, $votes);
-                } else {
-                    Log::channel('whatsapp')->warning('Failed to fetch poll votes from WhatsApp', [
-                        'poll_id' => $pollMessage->id,
-                        'status' => $response->status(),
-                        'body' => $response->body(),
-                    ]);
-                }
-            }
-        } catch (\Exception $e) {
-            Log::channel('whatsapp')->error('Error fetching poll votes from WhatsApp', [
-                'error' => $e->getMessage(),
-                'poll_id' => $pollMessage->id,
-            ]);
-        }
-        
-        // Broadcast the poll update via WebSocket to refresh vote counts
-        try {
-            $this->webSocketService->messageUpdated($pollMessage);
-        } catch (\Exception $e) {
-            Log::channel('whatsapp')->error('Failed to broadcast poll update via WebSocket', [
-                'error' => $e->getMessage(),
-                'poll_id' => $pollMessage->id,
-            ]);
-        }
-        
-        // Return null to indicate no new message should be created
-        return null;
-    }
-    
-    /**
-     * Update poll vote counts based on fetched votes from WhatsApp
-     */
-    private function updatePollVoteCounts(WhatsAppMessage $pollMessage, array $votes): void
-    {
-        try {
-            $pollData = $pollMessage->metadata['poll_data'] ?? [];
-            $options = $pollData['options'] ?? [];
-            
-            if (empty($options)) {
-                Log::channel('whatsapp')->warning('Poll has no options', [
-                    'poll_id' => $pollMessage->id,
-                ]);
-                return;
-            }
-            
-            // Initialize vote counts
-            $voteCounts = [];
-            foreach ($options as $index => $option) {
-                $voteCounts[strval($index)] = 0;
-            }
-            
-            // Count votes from the fetched data
-            // The votes array contains objects with selectedOptions
-            foreach ($votes as $vote) {
-                $selectedOptions = $vote['selectedOptions'] ?? [];
-                foreach ($selectedOptions as $optionIndex) {
-                    if (isset($voteCounts[strval($optionIndex)])) {
-                        $voteCounts[strval($optionIndex)]++;
-                    }
-                }
-            }
-            
-            // Update the poll message metadata
-            $metadata = $pollMessage->metadata;
-            $metadata['poll_vote_counts'] = $voteCounts;
-            $pollMessage->update(['metadata' => $metadata]);
-            
-            // Update individual vote records in database
-            // Clear existing votes for this poll
-            \App\Models\PollVote::where('message_id', $pollMessage->id)->delete();
-            
-            // Create new vote records
-            foreach ($votes as $vote) {
-                $voterJid = $vote['voterJid'] ?? null;
-                if (!$voterJid) continue;
-                
-                // Find or create user for voter
-                $voter = \App\Models\User::where('phone', $voterJid)->first();
-                if (!$voter) {
-                    $voter = \App\Models\User::create([
-                        'phone' => $voterJid,
-                        'name' => $voterJid,
-                    ]);
-                }
-                
-                $selectedOptions = $vote['selectedOptions'] ?? [];
-                foreach ($selectedOptions as $optionIndex) {
-                    \App\Models\PollVote::create([
-                        'message_id' => $pollMessage->id,
-                        'user_id' => $voter->id,
-                        'option_index' => $optionIndex,
-                        'voted_at' => now(),
-                    ]);
-                }
-            }
-            
-            // Reload poll votes relationship
-            $pollMessage->load('pollVotes');
-            
-            Log::channel('whatsapp')->info('Updated poll vote counts', [
-                'poll_id' => $pollMessage->id,
-                'vote_counts' => $voteCounts,
-                'total_voters' => count($votes),
-            ]);
-            
-        } catch (\Exception $e) {
-            Log::channel('whatsapp')->error('Error updating poll vote counts', [
-                'error' => $e->getMessage(),
-                'poll_id' => $pollMessage->id,
-            ]);
-        }
     }
 }

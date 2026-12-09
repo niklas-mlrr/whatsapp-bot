@@ -35,7 +35,8 @@
                 "content": "Hallo",
                 "media": null,
                 "mimetype": null
-            }
+            },
+            "api_key": "receiver-key"
         }
     ],
     "db": {

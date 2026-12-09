@@ -448,22 +448,9 @@ class ChatController extends Controller
                     $metadata = json_decode($chatRow->metadata, true) ?: [];
                     $whatsappId = $metadata['whatsapp_id'] ?? null;
                     if (is_string($whatsappId) && str_ends_with($whatsappId, '@g.us')) {
-                        $receiverUrl = config('app.receiver_url', env('RECEIVER_URL', 'http://127.0.0.1:3000'));
-                        $receiverUrl = rtrim($receiverUrl, '/');
-                        $http = \Illuminate\Support\Facades\Http::timeout(10)
-                            ->withHeaders([
-                                'Accept' => 'application/json',
-                                'Content-Type' => 'application/json',
-                                'X-API-Key' => config('app.receiver_api_key', ''),
-                            ]);
-                        $isHttps = str_starts_with(strtolower($receiverUrl), 'https://');
-                        $allowInsecure = (bool) env('RECEIVER_TLS_INSECURE', false);
-                        if ($isHttps && $allowInsecure) {
-                            $http = $http->withoutVerifying();
-                        }
                         // Fire and forget - don't block deletion on failures
                         try {
-                            $resp = $http->post("{$receiverUrl}/leave-group", [ 'groupJid' => $whatsappId ]);
+                            $resp = app(\App\Services\ReceiverClient::class)->post('leave-group', ['groupJid' => $whatsappId]);
                             if (!$resp->successful()) {
                                 \Log::warning('Receiver failed to leave WhatsApp group', [
                                     'chat_id' => $chatId,

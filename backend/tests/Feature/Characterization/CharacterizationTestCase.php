@@ -99,6 +99,7 @@ abstract class CharacterizationTestCase extends TestCase
             'method' => $pair[0]->method(),
             'url' => str_replace(self::RECEIVER, '<receiver>', $pair[0]->url()),
             'body' => $pair[0]->data(),
+            'api_key' => $pair[0]->header('X-API-Key')[0] ?? null,
         ])->values()->all();
     }
 

@@ -166,7 +166,8 @@
                 "content": "Frage",
                 "media": null,
                 "mimetype": null
-            }
+            },
+            "api_key": "receiver-key"
         },
         {
             "method": "POST",
@@ -180,7 +181,8 @@
                 "quoted_message_whatsapp_id": "OUT1",
                 "quoted_message_content": "Frage",
                 "quoted_message_from_me": true
-            }
+            },
+            "api_key": "receiver-key"
         },
         {
             "method": "POST",
@@ -203,7 +205,8 @@
                         }
                     ]
                 }
-            }
+            },
+            "api_key": "receiver-key"
         }
     ],
     "db": {

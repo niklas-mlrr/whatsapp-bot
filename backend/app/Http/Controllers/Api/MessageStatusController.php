@@ -563,7 +563,8 @@ class MessageStatusController extends Controller
                            ?? $chatModel->name;
             }
 
-            $receiverUrl = config('app.receiver_url', env('RECEIVER_URL', 'http://localhost:3000'));
+            $receiver = app(\App\Services\ReceiverClient::class);
+            $receiverUrl = $receiver->url();
             
             Log::channel('whatsapp')->debug('Preparing to send reaction', [
                 'chat_jid' => $chatJid,
@@ -634,9 +635,7 @@ class MessageStatusController extends Controller
                 $payload['participant'] = $participant;
             }
 
-            $response = \Illuminate\Support\Facades\Http::timeout(10)
-                ->withHeaders(['X-API-Key' => config('app.receiver_api_key', '')])
-                ->post("{$receiverUrl}/send-reaction", $payload);
+            $response = $receiver->post('send-reaction', $payload);
 
             if (!$response->successful()) {
                 Log::channel('whatsapp')->error('Failed to send reaction to WhatsApp', [
