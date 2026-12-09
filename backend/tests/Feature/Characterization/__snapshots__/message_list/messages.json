@@ -53,7 +53,7 @@
                 "status": "delivered",
                 "is_from_me": false,
                 "media": "uploads/images/<date>/<uuid>.png",
-                "mimetype": null,
+                "mimetype": "image/png",
                 "filename": null,
                 "size": 70,
                 "metadata": {
@@ -177,7 +177,7 @@
             },
             {
                 "id": "5",
-                "content": "wird gelöscht",
+                "content": "[Gelöschte Nachricht]",
                 "sender_id": "2",
                 "sender_name": "WhatsApp User",
                 "sender_phone": "491701111111@s.whatsapp.net",
@@ -187,7 +187,7 @@
                 "delivered_at": null,
                 "read_at": null,
                 "read_by": [],
-                "type": "text",
+                "type": "deleted",
                 "direction": "inbound",
                 "status": "delivered",
                 "is_from_me": false,
@@ -258,7 +258,7 @@
         "data": [
             {
                 "id": "5",
-                "content": "wird gelöscht",
+                "content": "[Gelöschte Nachricht]",
                 "sender_id": "2",
                 "sender_name": "WhatsApp User",
                 "sender_phone": "491701111111@s.whatsapp.net",
@@ -268,7 +268,7 @@
                 "delivered_at": null,
                 "read_at": null,
                 "read_by": [],
-                "type": "text",
+                "type": "deleted",
                 "direction": "inbound",
                 "status": "delivered",
                 "is_from_me": false,
@@ -354,7 +354,7 @@
                 "status": "delivered",
                 "is_from_me": false,
                 "media": "uploads/images/<date>/<uuid>.png",
-                "mimetype": null,
+                "mimetype": "image/png",
                 "filename": null,
                 "size": 70,
                 "metadata": {

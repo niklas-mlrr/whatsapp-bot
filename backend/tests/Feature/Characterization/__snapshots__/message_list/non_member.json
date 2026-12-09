@@ -1,8 +1,7 @@
 {
-    "messages_status": 200,
-    "latest_status": 200,
+    "messages_status": 403,
+    "latest_status": 403,
     "latest_body": {
-        "data": [],
-        "total": 0
+        "error": "Access denied"
     }
 }
