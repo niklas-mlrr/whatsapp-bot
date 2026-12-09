@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Resources\WhatsAppMessageResource;
 use App\Models\WhatsAppMessage;
-use App\Services\WhatsAppMessageService;
+use App\Support\MimeTypes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -18,13 +18,19 @@ class MediaPathTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_extension_drops_mime_parameters(): void
+    public function test_extension_drops_mime_parameters_and_falls_back_for_odd_subtypes(): void
     {
-        $this->assertSame('ogg', WhatsAppMessageService::extensionFromMimeSubtype('audio/ogg; codecs=opus', 'mp3'));
-        $this->assertSame('jpeg', WhatsAppMessageService::extensionFromMimeSubtype('image/jpeg', 'jpg'));
-        $this->assertSame('mp4', WhatsAppMessageService::extensionFromMimeSubtype('video/MP4', 'bin'));
-        $this->assertSame('mp3', WhatsAppMessageService::extensionFromMimeSubtype('audio/', 'mp3'));
-        $this->assertSame('mp3', WhatsAppMessageService::extensionFromMimeSubtype('audio/x y', 'mp3'));
+        $this->assertSame('ogg', MimeTypes::extension('audio/ogg; codecs=opus', 'mp3'));
+        $this->assertSame('jpg', MimeTypes::extension('image/jpeg', 'jpg'));
+        $this->assertSame('mp4', MimeTypes::extension('video/MP4'));
+        $this->assertSame('heic', MimeTypes::extension('image/heic', 'jpg'));
+        $this->assertSame('foo', MimeTypes::extension('application/x-foo'));
+        $this->assertSame('docx', MimeTypes::extension('application/vnd.openxmlformats-officedocument.wordprocessingml.document'));
+        $this->assertSame('bin', MimeTypes::extension('application/vnd.oasis.opendocument.text'));
+        $this->assertSame('bin', MimeTypes::extension('application/octet-stream'));
+        $this->assertSame('mp3', MimeTypes::extension('audio/', 'mp3'));
+        $this->assertSame('mp3', MimeTypes::extension('audio/x y', 'mp3'));
+        $this->assertSame('bin', MimeTypes::extension(null));
     }
 
     public function test_public_url_never_touches_s3_when_it_is_not_the_default_disk(): void

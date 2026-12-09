@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\MimeTypes;
 use App\DataTransferObjects\WhatsAppMessageData;
 use App\Models\WhatsAppMessage;
 use App\Models\Chat;
@@ -331,7 +332,7 @@ class WhatsAppMessageService
             }
 
             // Generate filename with directory structure for better organization
-            $extension = self::extensionFromMimeSubtype($data->mimetype, 'jpg');
+            $extension = MimeTypes::extension($data->mimetype, 'jpg');
             $directory = 'uploads/images/' . date('Y/m/d');
             $filename = sprintf('%s/%s.%s', $directory, Str::uuid(), $extension);
 
@@ -402,7 +403,7 @@ class WhatsAppMessageService
             }
 
             // Generate filename with directory structure
-            $extension = self::extensionFromMimeSubtype($data->mimetype, 'mp4');
+            $extension = MimeTypes::extension($data->mimetype, 'mp4');
             $directory = 'uploads/videos/' . date('Y/m/d');
             $filename = sprintf('%s/%s.%s', $directory, Str::uuid(), $extension);
 
@@ -470,7 +471,7 @@ class WhatsAppMessageService
             }
 
             // Generate filename with directory structure
-            $extension = self::extensionFromMimeSubtype($data->mimetype, 'mp3');
+            $extension = MimeTypes::extension($data->mimetype, 'mp3');
             $directory = 'uploads/audio/' . date('Y/m/d');
             $filename = sprintf('%s/%s.%s', $directory, Str::uuid(), $extension);
 
@@ -537,7 +538,7 @@ class WhatsAppMessageService
             }
 
             // Get file extension from mimetype or use a default
-            $extension = $this->getExtensionFromMimeType($data->mimetype) ?? 'bin';
+            $extension = MimeTypes::extension($data->mimetype);
             $directory = 'uploads/documents/' . date('Y/m/d');
             $filename = sprintf('%s/%s.%s', $directory, Str::uuid(), $extension);
 
@@ -723,40 +724,6 @@ class WhatsAppMessageService
             ]);
             return null;
         }
-    }
-
-    /**
-     * File extension from a MIME subtype, without parameters: "audio/ogg; codecs=opus" -> "ogg".
-     * Taking everything after the slash once produced files named "<uuid>.ogg; codecs=opus".
-     */
-    public static function extensionFromMimeSubtype(string $mimeType, string $fallback): string
-    {
-        $subtype = strtolower(trim(Str::after(Str::before($mimeType, ';'), '/')));
-
-        return preg_match('/^[a-z0-9][a-z0-9.+-]*$/', $subtype) ? $subtype : $fallback;
-    }
-
-    /**
-     * Get file extension from MIME type
-     */
-    private function getExtensionFromMimeType(string $mimeType): ?string
-    {
-        $mimeToExt = [
-            'application/pdf' => 'pdf',
-            'application/msword' => 'doc',
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
-            'application/vnd.ms-excel' => 'xls',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
-            'application/vnd.ms-powerpoint' => 'ppt',
-            'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'pptx',
-            'text/plain' => 'txt',
-            'text/csv' => 'csv',
-            'application/zip' => 'zip',
-            'application/x-rar-compressed' => 'rar',
-            'application/x-7z-compressed' => '7z',
-        ];
-        
-        return $mimeToExt[strtolower(trim(Str::before($mimeType, ';')))] ?? null;
     }
 
     /**

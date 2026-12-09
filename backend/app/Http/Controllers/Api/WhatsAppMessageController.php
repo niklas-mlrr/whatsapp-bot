@@ -10,80 +10,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Http\Resources\WhatsAppMessageResource;
 use App\Services\ContactResolver;
+use App\Support\MimeTypes;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class WhatsAppMessageController extends Controller
 {
-    /**
-     * Get file extension from mimetype
-     */
-    private function getExtensionFromMimetype(string $mimetype): string
-    {
-        return match($mimetype) {
-            // Images
-            'image/png' => 'png',
-            'image/gif' => 'gif',
-            'image/webp' => 'webp',
-            'image/jpeg' => 'jpg',
-            'image/jpg' => 'jpg',
-            'image/svg+xml' => 'svg',
-            'image/bmp' => 'bmp',
-            // Documents
-            'application/pdf' => 'pdf',
-            'application/msword' => 'doc',
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
-            'application/vnd.ms-excel' => 'xls',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
-            'application/vnd.ms-powerpoint' => 'ppt',
-            'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'pptx',
-            'application/zip' => 'zip',
-            'application/x-rar-compressed' => 'rar',
-            'application/x-7z-compressed' => '7z',
-            'text/plain' => 'txt',
-            'text/csv' => 'csv',
-            'application/json' => 'json',
-            'application/xml' => 'xml',
-            'text/xml' => 'xml',
-            // Videos
-            'video/mp4' => 'mp4',
-            'video/mpeg' => 'mpeg',
-            'video/quicktime' => 'mov',
-            'video/x-msvideo' => 'avi',
-            'video/x-matroska' => 'mkv',
-            'video/webm' => 'webm',
-            // Audio
-            'audio/mpeg' => 'mp3',
-            'audio/ogg' => 'ogg',
-            'audio/wav' => 'wav',
-            'audio/webm' => 'webm',
-            'audio/aac' => 'aac',
-            'audio/x-m4a' => 'm4a',
-            // Default
-            default => $this->extractExtensionFromMimetype($mimetype)
-        };
-    }
-    
-    /**
-     * Extract extension from mimetype string (e.g., "application/pdf" -> "pdf")
-     */
-    private function extractExtensionFromMimetype(string $mimetype): string
-    {
-        if (str_contains($mimetype, '/')) {
-            $parts = explode('/', $mimetype);
-            $extension = end($parts);
-            // Remove any additional parameters (e.g., "vnd.ms-excel" -> "excel")
-            $extension = preg_replace('/^(x-|vnd\.)/', '', $extension);
-            // Take only the last part if there are dots
-            if (str_contains($extension, '.')) {
-                $parts = explode('.', $extension);
-                $extension = end($parts);
-            }
-            return $extension;
-        }
-        return 'bin';
-    }
     
     // GET /api/messages
     public function index(Request $request): JsonResponse
@@ -479,7 +412,7 @@ class WhatsAppMessageController extends Controller
                     $decodedData = base64_decode($data['media'], true);
                     if ($decodedData !== false) {
                         // Generate a unique filename
-                        $extension = $this->getExtensionFromMimetype($data['mimetype'] ?? 'application/octet-stream');
+                        $extension = MimeTypes::extension($data['mimetype'] ?? 'application/octet-stream');
                         $filename = 'uploads/' . \Str::random(40) . '.' . $extension;
                         
                         // Save to storage
@@ -506,7 +439,7 @@ class WhatsAppMessageController extends Controller
                         $decodedData = base64_decode($matches[2], true);
                         if ($decodedData !== false) {
                             // Generate a unique filename
-                            $extension = $this->getExtensionFromMimetype($data['mimetype'] ?? $matches[1]);
+                            $extension = MimeTypes::extension($data['mimetype'] ?? $matches[1]);
                             $filename = 'uploads/' . \Str::random(40) . '.' . $extension;
                             
                             // Save to storage
