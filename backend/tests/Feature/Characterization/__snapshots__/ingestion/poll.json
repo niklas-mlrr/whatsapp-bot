@@ -13,6 +13,19 @@
                 "bio": null,
                 "status": "offline",
                 "last_seen_at": "2026-12-01 12:00:00"
+            },
+            {
+                "id": 2,
+                "name": "WhatsApp User",
+                "password": "<unstable>",
+                "phone": "491702222222@s.whatsapp.net",
+                "remember_token": null,
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00",
+                "profile_picture_url": null,
+                "bio": null,
+                "status": "offline",
+                "last_seen_at": "2026-12-01 12:00:00"
             }
         ],
         "chats": [
@@ -107,6 +120,24 @@
                 "id": 1,
                 "message_id": 1,
                 "user_id": 1,
+                "option_index": 1,
+                "voted_at": "2026-12-01 12:00:00",
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00"
+            },
+            {
+                "id": 2,
+                "message_id": 1,
+                "user_id": 2,
+                "option_index": 0,
+                "voted_at": "2026-12-01 12:00:00",
+                "created_at": "2026-12-01 12:00:00",
+                "updated_at": "2026-12-01 12:00:00"
+            },
+            {
+                "id": 3,
+                "message_id": 1,
+                "user_id": 2,
                 "option_index": 1,
                 "voted_at": "2026-12-01 12:00:00",
                 "created_at": "2026-12-01 12:00:00",

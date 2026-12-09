@@ -6,6 +6,7 @@ use App\DataTransferObjects\WhatsAppMessageData;
 use App\Models\PollVote;
 use App\Models\User;
 use App\Models\WhatsAppMessage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -21,6 +22,7 @@ class PollService
     public function __construct(
         private readonly ReceiverClient $receiver,
         private readonly WebSocketService $webSocketService,
+        private readonly ContactResolver $contacts,
     ) {
     }
 
@@ -217,30 +219,33 @@ class PollService
                 }
             }
 
-            $metadata = $poll->metadata;
-            $metadata['poll_vote_counts'] = $voteCounts;
-            $poll->update(['metadata' => $metadata]);
+            // all or nothing: a failing row must not leave a half-replaced vote set
+            DB::transaction(function () use ($poll, $votes, $voteCounts) {
+                $metadata = $poll->metadata;
+                $metadata['poll_vote_counts'] = $voteCounts;
+                $poll->update(['metadata' => $metadata]);
 
-            PollVote::where('message_id', $poll->id)->delete();
+                PollVote::where('message_id', $poll->id)->delete();
 
-            foreach ($votes as $vote) {
-                $voterJid = $vote['voterJid'] ?? null;
-                if (!$voterJid) {
-                    continue;
+                foreach ($votes as $vote) {
+                    $voterJid = $vote['voterJid'] ?? null;
+                    if (!$voterJid) {
+                        continue;
+                    }
+
+                    // same resolution as message senders (was a bare insert without password)
+                    $voter = $this->contacts->resolveUser($voterJid);
+
+                    foreach (array_unique($vote['selectedOptions'] ?? []) as $optionIndex) {
+                        PollVote::create([
+                            'message_id' => $poll->id,
+                            'user_id' => $voter->id,
+                            'option_index' => $optionIndex,
+                            'voted_at' => now(),
+                        ]);
+                    }
                 }
-
-                $voter = User::where('phone', $voterJid)->first()
-                    ?? User::create(['phone' => $voterJid, 'name' => $voterJid]);
-
-                foreach ($vote['selectedOptions'] ?? [] as $optionIndex) {
-                    PollVote::create([
-                        'message_id' => $poll->id,
-                        'user_id' => $voter->id,
-                        'option_index' => $optionIndex,
-                        'voted_at' => now(),
-                    ]);
-                }
-            }
+            });
 
             $poll->load('pollVotes');
 
