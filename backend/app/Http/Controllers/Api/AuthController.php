@@ -23,8 +23,8 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        // Get the first user or create a default one
-        $user = User::getFirstUser();
+        // The single dashboard account (created on first use)
+        $user = User::dashboardAccount();
 
         // Verify password
         if (!Hash::check($request->password, $user->password)) {

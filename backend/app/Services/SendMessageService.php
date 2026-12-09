@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Exceptions\SendMessageFailed;
-use App\Models\Chat;
 use App\Models\User;
 use App\Models\WhatsAppMessage;
 use App\Support\MimeTypes;
@@ -21,6 +20,8 @@ class SendMessageService
     public function __construct(
         private readonly ContactResolver $contacts,
         private readonly ReceiverClient $receiver,
+        private readonly ChatResolver $chats,
+        private readonly ChatMessageQuery $chatQuery,
     ) {
     }
 
@@ -36,6 +37,12 @@ class SendMessageService
         // Resolve sender and chat to IDs required by whatsapp_messages schema
         // 1) Resolve or create user by phone - safely
         $user = $this->contacts->resolveUser($data['sender']);
+
+        // Existing chats: members only, as for reading them; sending must not make the account a member
+        $chat = $this->chats->find($data['chat']);
+        if ($chat && !$this->chatQuery->isMember($user, $chat->id)) {
+            throw new SendMessageFailed(['error' => 'Access denied'], 403);
+        }
         
         // Create or update contact entry with profile info
         $this->contacts->upsertContact($data['sender'], $data['senderProfilePictureUrl'] ?? null, $data['senderBio'] ?? null);
@@ -60,15 +67,10 @@ class SendMessageService
             }
         }
 
-        $chat = $this->resolveChat($data['chat'], $user);
-
-        // Optional: attach user to chat (ignore if exists)
-        try {
-            if (!$chat->users()->where('chat_user.user_id', $user->id)->exists()) {
-                $chat->users()->attach($user->id);
-            }
-        } catch (\Throwable $e) {
-            // non-fatal
+        // A chat started from the dashboard needs no approval
+        if (!$chat) {
+            $chat = $this->chats->create($data['chat'], $user->id, pendingApproval: false);
+            $this->chats->ensureMember($chat, $user->id);
         }
 
         $mediaUrl = $this->storeInlineMedia($data['media'] ?? null, $data['mimetype'] ?? null);
@@ -172,99 +174,6 @@ class SendMessageService
      * Create a configured HTTP client for the receiver service.
      * Handles timeout, headers, and optional TLS verification.
      */
-    /**
-     * Group JIDs (@g.us) and LIDs are looked up by metadata.whatsapp_id; phone numbers by their
-     * digits, so "4917...", "+4917..." and "4917...@s.whatsapp.net" hit the same chat. Missing
-     * chats are created.
-     */
-    private function resolveChat(string $chatJidRaw, User $user): Chat
-    {
-        // 2) Resolve or create chat by WhatsApp JID stored in metadata->whatsapp_id
-        $chatJid = \App\Helpers\SecurityHelper::sanitizeJid($chatJidRaw) ?? $chatJidRaw;
-
-        if (str_ends_with($chatJid, '@g.us')) {
-            // Group chat: find by whatsapp_id
-            $chat = Chat::where('is_group', true)
-                ->where('metadata->whatsapp_id', $chatJid)
-                ->first();
-
-            if (!$chat) {
-                // Create a minimal group chat so the message associates correctly
-                $chat = Chat::create([
-                    'name' => 'WhatsApp Group',
-                    'is_group' => true,
-                    'created_by' => $user->id,
-                    'participants' => [],
-                    'metadata' => [
-                        'whatsapp_id' => $chatJid,
-                        'created_by' => $user->id,
-                    ],
-                ]);
-            }
-        } else {
-            // Direct chat handling
-            $normalizedChatId = $chatJid;
-            if (str_ends_with($normalizedChatId, '@lid')) {
-                $chat = Chat::where('is_group', false)
-                    ->where('metadata->whatsapp_id', $normalizedChatId)
-                    ->first();
-                
-                if (!$chat) {
-                    $chat = Chat::create([
-                        'name' => $normalizedChatId,
-                        'is_group' => false,
-                        'created_by' => $user->id,
-                        'participants' => [$normalizedChatId, 'me'],
-                        'metadata' => [
-                            'whatsapp_id' => $normalizedChatId,
-                            'created_by' => $user->id,
-                        ],
-                    ]);
-                }
-            } else {
-                // Direct chat handling: normalize to @s.whatsapp.net when needed
-                if (preg_match('/^(\+?\d+)@$/', $normalizedChatId, $matches)) {
-                    $normalizedChatId = ltrim($matches[1], '+') . '@s.whatsapp.net';
-                } elseif (!str_contains($normalizedChatId, '@')) {
-                    $normalizedChatId = ltrim($normalizedChatId, '+') . '@s.whatsapp.net';
-                }
-
-                // Extract phone number for flexible searching
-                $phoneNumber = preg_replace('/@.*$/', '', $normalizedChatId);
-
-                // Try to find existing chat by phone number (handles format variations)
-                $chat = Chat::where('is_group', false)
-                    ->get()
-                    ->first(function($c) use ($phoneNumber) {
-                        $metadata = is_string($c->metadata) ? json_decode($c->metadata, true) : $c->metadata;
-                        if (!$metadata || !isset($metadata['whatsapp_id'])) {
-                            return false;
-                        }
-                        $storedPhone = preg_replace('/@.*$/', '', $metadata['whatsapp_id']);
-                        return $storedPhone === $phoneNumber;
-                    });
-
-                if (!$chat) {
-                    // Format the phone number for display (e.g., "+4917646765869")
-                    $displayName = '+' . $phoneNumber;
-
-                    $chat = Chat::create([
-                        'name' => $displayName,
-                        'is_group' => false,
-                        'created_by' => $user->id,
-                        'participants' => [$normalizedChatId, 'me'],
-                        'metadata' => [
-                            'whatsapp_id' => $normalizedChatId,
-                            'created_by' => $user->id,
-                        ],
-                    ]);
-                }
-            }
-        }
-
-        return $chat;
-    }
-
     /**
      * The stored path for the message: base64 or data-URI media is written to uploads/;
      * URLs and paths from /api/upload are kept as they are.

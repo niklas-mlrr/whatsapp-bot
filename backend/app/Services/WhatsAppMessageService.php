@@ -22,6 +22,7 @@ class WhatsAppMessageService
         WebSocketService $webSocketService,
         private readonly ContactResolver $contacts,
         private readonly PollService $polls,
+        private readonly ChatResolver $chats,
     )
     {
         $this->webSocketService = $webSocketService;
@@ -212,16 +213,15 @@ class WhatsAppMessageService
                 ]);
 
 
-                // Find or create chat
-                $chat = $this->findOrCreateChat($data->chat, $user->id);
+                // Find or create chat (incoming chats wait for approval); the dashboard account
+                // must be a member for the chat to show up
+                // created_by as a string, as ingestion always stored it (metadata JSON)
+                $chat = $this->chats->findOrCreate($data->chat, (string) $user->id, pendingApproval: true);
+                $this->chats->ensureMember($chat, $user->id);
+                $this->chats->attachDashboardAccount($chat);
 
                 // Update contact info once per day if data provided by receiver
                 $this->updateContactInfoIfNeeded($chat, $user, $data);
-
-                // Associate user with chat if not already
-                if (!$chat->users()->where('chat_user.user_id', $user->id)->exists()) {
-                    $chat->users()->attach($user->id, ['whatsapp_id' => $data->sender]);
-                }
 
                 // Add sender_id to data
                 $data->sender_id = $user->id;
@@ -745,149 +745,6 @@ class WhatsAppMessageService
         return nl2br($content);
     }
 
-    /**
-     * Find or create a chat for the given phone number
-     */
-    protected function findOrCreateChat(string $chatId, string $senderId): Chat
-    {
-        // Preserve and normalize WhatsApp JIDs
-        $normalizedChatId = \App\Helpers\SecurityHelper::sanitizeJid($chatId) ?? $chatId;
-
-        // If this is a group JID, resolve against group chats
-        if (str_ends_with($normalizedChatId, '@g.us')) {
-            $chat = Chat::where('is_group', true)
-                ->where('metadata->whatsapp_id', $normalizedChatId)
-                ->first();
-
-            if (!$chat) {
-                // Create a minimal group chat record so messages can be routed correctly
-                $chat = Chat::create([
-                    'name' => 'WhatsApp Group',
-                    'is_group' => true,
-                    'created_by' => $senderId,
-                    'pending_approval' => true,
-                    'participants' => [],
-                    'metadata' => [
-                        'whatsapp_id' => $normalizedChatId,
-                        'created_by' => $senderId
-                    ]
-                ]);
-
-                Log::channel('whatsapp')->info('Created new group chat from incoming message', [
-                    'chat_id' => $chat->id,
-                    'whatsapp_id' => $normalizedChatId,
-                    'original_chat_id' => $chatId
-                ]);
-
-                $this->webSocketService->newChatCreated($chat);
-            }
-
-            // Attach operator if needed below and return
-            // (fall through to user attachment logic at the end)
-        } else {
-            // Direct chat handling
-            if (str_ends_with($normalizedChatId, '@lid')) {
-                $chat = Chat::where('is_group', false)
-                    ->where('metadata->whatsapp_id', $normalizedChatId)
-                    ->first();
-                
-                if (!$chat) {
-                    $chat = Chat::create([
-                        'name' => $normalizedChatId,
-                        'is_group' => false,
-                        'created_by' => $senderId,
-                        'participants' => [$normalizedChatId, 'me'],
-                        'pending_approval' => true,
-                        'metadata' => [
-                            'whatsapp_id' => $normalizedChatId,
-                            'created_by' => $senderId
-                        ]
-                    ]);
-                
-                    Log::channel('whatsapp')->info('Created new direct chat (LID)', [
-                        'chat_id' => $chat->id,
-                        'whatsapp_id' => $normalizedChatId,
-                        'original_chat_id' => $chatId
-                    ]);
-                
-                    $this->webSocketService->newChatCreated($chat);
-                }
-            } else {
-                // Normalize incomplete/short formats to @s.whatsapp.net
-                if (preg_match('/^(\+?\d+)@$/', $normalizedChatId, $matches)) {
-                    $normalizedChatId = ltrim($matches[1], '+') . '@s.whatsapp.net';
-                } elseif (!str_contains($normalizedChatId, '@')) {
-                    $normalizedChatId = ltrim($normalizedChatId, '+') . '@s.whatsapp.net';
-                }
-
-                // Extract phone number for flexible searching
-                $phoneNumber = preg_replace('/@.*$/', '', $normalizedChatId);
-
-                // Try to find existing direct chat by phone number (ignoring domain variations)
-                $chat = Chat::where('is_group', false)
-                    ->get()
-                    ->first(function ($c) use ($phoneNumber) {
-                        $metadata = is_string($c->metadata) ? json_decode($c->metadata, true) : $c->metadata;
-                        if (!$metadata || !isset($metadata['whatsapp_id'])) {
-                            return false;
-                        }
-                        $storedPhone = preg_replace('/@.*$/', '', $metadata['whatsapp_id']);
-                        return $storedPhone === $phoneNumber;
-                    });
-
-                if (!$chat) {
-                    // Format the phone number for display (e.g., "+4917646765869")
-                    $displayName = '+' . $phoneNumber;
-
-                    $chat = Chat::create([
-                        'name' => $displayName,
-                        'is_group' => false,
-                        'created_by' => $senderId,
-                        'participants' => [$normalizedChatId, 'me'],
-                        'pending_approval' => true,
-                        'metadata' => [
-                            'whatsapp_id' => $normalizedChatId,
-                            'created_by' => $senderId
-                        ]
-                    ]);
-
-                    Log::channel('whatsapp')->info('Created new direct chat', [
-                        'chat_id' => $chat->id,
-                        'whatsapp_id' => $normalizedChatId,
-                        'original_chat_id' => $chatId
-                    ]);
-
-                    $this->webSocketService->newChatCreated($chat);
-                }
-            }
-        }
-
-        // Ensure sender is connected to chat
-        if (!$chat->users()->where('chat_user.user_id', $senderId)->exists()) {
-            $chat->users()->attach($senderId);
-        }
-
-        // Ensure the app's primary operator user is connected to the chat so it appears in UI
-        // This allows operators to see/manage WhatsApp-initiated chats.
-        try {
-            $operator = \App\Models\User::getFirstUser();
-            if ($operator && (string)$operator->id !== (string)$senderId) {
-                if (!$chat->users()->where('chat_user.user_id', $operator->id)->exists()) {
-                    $chat->users()->attach($operator->id);
-                    \Log::channel('whatsapp')->info('Attached operator to chat', [
-                        'chat_id' => $chat->id,
-                        'operator_user_id' => $operator->id,
-                    ]);
-                }
-            }
-        } catch (\Throwable $e) {
-            \Log::channel('whatsapp')->warning('Failed attaching operator to chat (non-fatal)', [
-                'error' => $e->getMessage(),
-            ]);
-        }
-
-        return $chat;
-    }
 
     /**
      * Update contact info (profile picture, bio) for both direct chats and group messages.

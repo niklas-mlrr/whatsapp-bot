@@ -117,6 +117,15 @@ class User extends Authenticatable
 
 
     /**
+     * The account the dashboard password login signs in to (the user named "Admin", see
+     * getFirstUser()). Incoming chats are attached to it so they show up in the dashboard.
+     */
+    public static function dashboardAccount(): self
+    {
+        return static::getFirstUser();
+    }
+
+    /**
      * Get the first user or create one if none exists
      * Prioritizes admin users (users with non-WhatsApp names) over WhatsApp users
      *
