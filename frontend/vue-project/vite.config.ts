@@ -20,28 +20,13 @@ export default defineConfig(({ command, mode }) => ({
   },
   server: {
     proxy: {
-      '/api': {
-        target: 'http://localhost:8001',
-        changeOrigin: true,
-        secure: false
-      },
-      '/storage': {
-        target: 'http://localhost:8001',
-        changeOrigin: true,
-        secure: false
-      },
-      '/broadcasting': {
-        target: 'http://localhost:8001',
+      '/api': process.env.DEV_API || 'http://localhost:8001',
+      '/storage': process.env.DEV_API || 'http://localhost:8001',
+      '/broadcasting': process.env.DEV_API || 'http://localhost:8001',
+      '/app/': {
+        target: process.env.DEV_REVERB || 'ws://localhost:8081',
         ws: true,
-        changeOrigin: true,
-        secure: false
       },
-      '/ws': {
-        target: 'ws://localhost:8081',
-        ws: true,
-        changeOrigin: true,
-        secure: false
-      }
     }
   }
 }))

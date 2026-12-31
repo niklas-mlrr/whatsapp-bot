@@ -42,34 +42,41 @@ allgemeines Messenger-Produkt und keine öffentliche Demo.
 └── README.md
 ```
 
-## Setup
+## Entwicklung mit Docker Compose
 
-Voraussetzungen: PHP 8.1+, Node.js 16+, Composer, MySQL 8.0+ (oder SQLite),
-ein WhatsApp-Account auf einem dauerhaft verbundenen Smartphone.
+Die Entwicklungsumgebung startet keinen Receiver und steuert keine Produktionsdienste.
+Für Tests mit WhatsApp braucht der Receiver eine eigene Kopplung. Niemals die
+Anmeldedaten eines laufenden Receivers kopieren.
+
+In der `.env` im Projektordner `MYSQL_PASSWORD` auf ein neues Zufallspasswort setzen.
+Standardmäßig lauscht nur Vite auf `127.0.0.1:5173`. Für weitere Geräte die eigene
+Tailscale-IP als `DEV_IP` eintragen. Bei Bedarf `DEV_USER` auf die lokale UID:GID setzen.
+
+- `backend/.env` aus `.env.example` anlegen. Für MySQL `DB_CONNECTION=mysql`,
+  `DB_HOST=db`, `DB_PORT=3306`, `DB_DATABASE=whatsapp_bot_dev`, `DB_USERNAME=dev`
+  und dasselbe Passwort als `DB_PASSWORD` setzen. Eigene Zufallswerte für
+  `SEED_ADMIN_PASSWORD` und `SEED_DEFAULT_PASSWORD` wählen.
+- `APP_URL` auf die Vite-Adresse setzen. Für Reverb `BROADCAST_CONNECTION=reverb`,
+  `REVERB_HOST=reverb`, `REVERB_PORT=8081`, `REVERB_SCHEME=http` und eigene Werte
+  für `REVERB_APP_ID`, `REVERB_APP_KEY` und `REVERB_APP_SECRET` eintragen.
+- In `frontend/vue-project/.env` `VITE_API_URL=/api`, `VITE_REVERB_PORT=5173`,
+  `VITE_REVERB_SCHEME=http` und `VITE_REVERB_APP_KEY` passend zum Backend setzen.
+  Vite leitet API und WebSocket intern weiter. Keine Secrets in `VITE_*` eintragen.
+
+Einmalig im Projektordner mit Bash:
 
 ```bash
-# Backend
-cd backend
-cp .env.example .env
-composer install
-php artisan key:generate
-php artisan migrate
-php artisan serve
-
-# Frontend
-cd ../frontend/vue-project
-npm install
-npm run dev
-
-# Receiver
-cd ../../receiver
-npm install
-npm start
+mkdir -p backend/{bootstrap/cache,storage/app/public,storage/framework/{cache/data,sessions,testing,views},storage/logs}
+docker compose build backend
+docker compose run --rm --no-deps backend composer install
+docker compose run --rm --no-deps backend php artisan key:generate  # nur bei leerem APP_KEY
+docker compose run --rm --no-deps backend php artisan storage:link
+docker compose run --rm backend php artisan migrate --seed
+docker compose run --rm --no-deps -w /app frontend npm ci
 ```
 
-Danach den QR-Code aus der Receiver-Konsole mit WhatsApp auf dem verbundenen
-Smartphone scannen. Details zu Umgebungsvariablen: [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md),
-zu Produktions-Deployment (Benutzer, systemd, nginx, Deploy-Skript): [deploy/README.md](deploy/README.md).
+Mit `docker compose up -d` starten, mit `docker compose stop` anhalten.
+Die Daten bleiben im MySQL-Volume. `--seed` nur für eine neue Datenbank nutzen.
 
 ## Security
 

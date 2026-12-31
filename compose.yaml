@@ -1,0 +1,50 @@
+name: whatsapp-dev
+
+x-php: &php
+  image: whatsapp-dev-php:8.4
+  build: ./dev
+  user: "${DEV_USER:-1000:1000}"
+  volumes: [./backend:/app]
+  depends_on:
+    db: {condition: service_healthy}
+
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: whatsapp_bot_dev
+      MYSQL_USER: dev
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set a dev database password in .env}
+      MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+    volumes: [mysql:/var/lib/mysql]
+    healthcheck:
+      test: [CMD, mysqladmin, ping, -h, 127.0.0.1]
+      interval: 3s
+      retries: 30
+
+  backend:
+    <<: *php
+    command: php artisan serve --host=0.0.0.0 --port=8001
+
+  queue:
+    <<: *php
+    command: php artisan queue:work --queue=high,default,low --sleep=3 --tries=3 --timeout=120
+
+  reverb:
+    <<: *php
+    command: php artisan reverb:start --host=0.0.0.0 --port=8081
+
+  frontend:
+    image: node:22-bookworm-slim
+    user: "${DEV_USER:-1000:1000}"
+    working_dir: /app/vue-project
+    volumes: [./frontend:/app]
+    environment:
+      DEV_API: http://backend:8001
+      DEV_REVERB: ws://reverb:8081
+    command: npm run dev -- --host 0.0.0.0 --strictPort
+    ports: ["${DEV_IP:-127.0.0.1}:5173:5173"]
+    depends_on: [backend, reverb]
+
+volumes:
+  mysql:

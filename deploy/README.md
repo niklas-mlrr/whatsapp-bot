@@ -53,7 +53,6 @@ media, the backend parses webhooks and uploads; each now holds only its own secr
 ```bash
 cd /var/www/html/whatsapp-bot
 deploy/deploy.sh                       # git pull --ff-only, then only what changed (see the header)
-deploy/deploy.sh --from ~/projects/school/whatsapp_dev   # pull from the dev checkout
 deploy/deploy.sh --check               # health checks + config drift, no changes
 ```
 

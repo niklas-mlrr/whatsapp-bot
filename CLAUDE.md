@@ -12,21 +12,12 @@ A full-stack WhatsApp bot dashboard. It consists of a Node.js receiver (WhatsApp
 
 ## Common Commands
 
-### Backend (Laravel)
-- **Install:** `cd backend && composer install`
-- **Setup:** `php artisan key:generate && php artisan migrate`
-- **Run (Dev):** `cd backend && php artisan serve`
-- **Run (Full Dev Stack):** `cd backend && composer run dev` (Runs server, queue, logs, and vite concurrently)
-- **Tests:** `cd backend && php artisan test`
-- **Storage Link:** `php artisan storage:link`
-
-### Frontend (Vue 3)
-- **Install:** `cd frontend/vue-project && npm install`
-- **Run (Dev):** `cd frontend/vue-project && npm run dev`
-
-### Receiver (Node.js)
-- **Install:** `cd receiver && npm install`
-- **Run:** `cd receiver && npm start`
+Use Docker Compose from the project root. See README.md for first setup.
+- Start: `docker compose up -d`. Stop: `docker compose stop`.
+- Backend: `docker compose exec backend php artisan test`.
+- Frontend: `docker compose exec frontend npx vitest run`.
+- Receiver tests only: `cd receiver && npm ci && npm test` with Node 22.
+  Leave the receiver off. Never copy a linked session or stop production for dev.
 
 ## Development Notes
 - **Environment:** Secrets are managed via `.env` files in `backend/` and the `receiver/` directory. Use `generate-secrets.sh` for production secret generation.
